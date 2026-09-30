@@ -287,74 +287,8 @@ export class Checklist extends Container {
 }
 
 // ════════════════════════ Switch de red ════════════════════════
-export class PatchPanel extends Container {
-  constructor({ ports, onConfirm, onClose }) {
-    super();
-    this.unplugged = new Set();
-    this.addChild(blocker(0.75));
-    const win = rpgWindow(1100, 560);
-    win.position.set(90, 70);
-    this.addChild(win);
-    this.addChild(ptxt(L('SWITCH PRINCIPAL · SW-CORE-01', 'CORE SWITCH · SW-CORE-01', 'SWITCH PRINCIPAL · SW-CORE-01'), { size: 36, color: SEK.green, x: 130, y: 90 }));
-    this.addChild(ptxt(L('Pasa el mouse sobre un puerto para ver su MAC y tráfico. Clic para desconectar.', 'Hover over a port to see its MAC and traffic. Click to unplug it.', 'Passe o mouse sobre uma porta para ver o MAC e o tráfego. Clique para desconectar.'), { size: 26, color: 0xa3a3a3, x: 130, y: 134 }));
-    this.addChild(new Graphics().roundRect(130, 180, 1020, 230, 10).fill(0x1b1e26).stroke({ width: 3, color: 0x5d6472 }));
-    this.info = ptxt('', { size: 32, color: 0x9fffc8, x: 150, y: 430 });
-    this.addChild(new Graphics().roundRect(130, 422, 1020, 50, 6).fill(0x0a0a0a), this.info);
-    const colors = [0xff3b5c, 0xffc83d, 0x2bff88, 0x00e5ff, 0xa66bff, 0xff8a3d, 0xff5cc8, 0xe6e9ee];
-    this.ports = ports.map((pt, i) => {
-      const x = 184 + i * 122;
-      const port = new Container();
-      const led = new Graphics();
-      const cable = new Graphics().rect(x + 16, 220, 28, 60).fill(colors[i]).rect(x + 22, 220, 16, 150).fill(colors[i]);
-      port.addChild(new Graphics().rect(x, 270, 60, 50).fill(0x0a0a0a).stroke({ width: 2, color: 0x8e95a3 }), cable, led);
-      port.addChild(ptxt(String(i + 1).padStart(2, '0'), { size: 30, anchor: 0.5, x: x + 30, y: 348 }));
-      port.eventMode = 'static';
-      port.cursor = 'pointer';
-      port.hitArea = new Rectangle(x - 10, 200, 80, 180);
-      const show = () => (this.info.text = L(`Puerto ${String(i + 1).padStart(2, '0')} · MAC ${pt.mac} · tráfico ${pt.mbps} Mb/s${pt.mbps > 80 ? '  ⚠ ALTO' : ''}`, `Port ${String(i + 1).padStart(2, '0')} · MAC ${pt.mac} · traffic ${pt.mbps} Mb/s${pt.mbps > 80 ? '  ⚠ HIGH' : ''}`, `Porta ${String(i + 1).padStart(2, '0')} · MAC ${pt.mac} · tráfego ${pt.mbps} Mb/s${pt.mbps > 80 ? '  ⚠ ALTO' : ''}`));
-      port.on('pointerover', show);
-      port.on('pointertap', () => {
-        sfx.block();
-        this.unplugged.has(i) ? this.unplugged.delete(i) : this.unplugged.add(i);
-        show();
-        this.draw();
-      });
-      Object.assign(port, { cable, led, x0: x, pt });
-      this.addChild(port);
-      return port;
-    });
-    const ok = new PixelButton(L('Confirmar aislamiento', 'Confirm isolation', 'Confirmar isolamento'), { w: 340, h: 56, size: 30, color: C.green, onClick: () => onConfirm([...this.unplugged].map((i) => i + 1).sort((a, b) => a - b)) });
-    ok.position.set(560, 548);
-    const close = new PixelButton(L('Cerrar', 'Close', 'Fechar'), { w: 160, h: 56, size: 30, onClick: () => onClose() });
-    close.position.set(930, 548);
-    this.addChild(ok, close);
-    this.onClose = onClose;
-    this.time = 0;
-    this.info.text = L('Selecciona un puerto...', 'Select a port...', 'Selecione uma porta...');
-    this.draw();
-  }
-
-  draw() {
-    this.ports.forEach((p, i) => {
-      p.cable.visible = !this.unplugged.has(i);
-      p.led.clear().circle(p.x0 + 30, 260, 6).fill(this.unplugged.has(i) || !p.pt.mbps ? 0x5d6472 : 0x2bff88);
-    });
-  }
-
-  update(dt) {
-    this.time += dt;
-    this.ports.forEach((p, i) => {
-      if (this.unplugged.has(i) || !p.pt.mbps) return;
-      const speed = p.pt.mbps > 80 ? 30 : 8;
-      p.led.alpha = Math.sin(this.time * speed + i * 1.7) > 0 ? 1 : 0.35;
-    });
-  }
-
-  key(e) {
-    if (e.key === 'Escape') this.onClose();
-    return true;
-  }
-}
+// El panel del switch vive en su propio archivo (pixel art y animaciones)
+export { PatchPanel } from './switchpanel.js';
 
 // ════════════════════════ Terminal de respaldos ════════════════════════
 export class BackupTerminal extends Container {
