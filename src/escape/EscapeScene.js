@@ -1710,7 +1710,9 @@ export class EscapeScene extends Container {
       return this.say(L([`No fue ese. ${chosen.why}`, 'Busca el correo que se abrió justo antes de las 08:15. Los encabezados técnicos pueden ayudar.'], [`Not that one. ${chosen.why}`, 'Look for the email opened just before 08:15. The technical headers can help.'], [`Não foi esse. ${chosen.why}`, 'Procure o e-mail aberto pouco antes das 08:15. Os cabeçalhos técnicos podem ajudar.']));
     }
     await this.say(S.ORIGIN_EXPLAIN);
-    this.complete('origin');
+    this.complete('origin'); // se asigna la misión del reporte (el diálogo ya terminó)
+    await wait(900);
+    if (!this.destroyed && this.mode === 'explore' && !this.stack.length && !this.f.phishReport) return this.phishChecklist();
   }
 
   async phishChecklist() {
@@ -1762,6 +1764,7 @@ export class EscapeScene extends Container {
     const f = this.f;
     if (!this.reached('contagio') && !f.contain) return this.say(L('(El switch de la red. Si desconecto algo sin saber exactamente qué equipos están infectados, puedo botar a toda la empresa.)', "(The network switch. If I unplug something without knowing exactly which machines are infected, I could take down the whole company.)", '(O switch da rede. Se eu desconectar algo sem saber exatamente quais máquinas estão infectadas, posso derrubar a empresa inteira.)'));
     if (f.contain) return this.say(L('Los equipos infectados ya están aislados de la red.', 'The infected machines are already isolated from the network.', 'As máquinas infectadas já estão isoladas da rede.'));
+    if (!f.macGerencia) return this.say(L('(Sé que PC-PEDRO y PC-CAMILA están infectados, pero me falta identificar el tercer equipo: el host desconocido del SIEM. Joaquín dijo que su laptop estaba rara...)', "(I know PC-PEDRO and PC-CAMILA are infected, but I still need to identify the third machine: the SIEM's unknown host. Joaquín said his laptop was acting weird...)", '(Sei que PC-PEDRO e PC-CAMILA estão infectados, mas ainda falta identificar a terceira máquina: o host desconhecido do SIEM. O Joaquín disse que o notebook dele estava estranho...)'));
     const ports = await this.open((done) => new PatchPanel({ ports: S.PORTS, onConfirm: done, onClose: () => done(null) }));
     if (!ports) return;
     const infected = S.INFECTED_PORTS;
@@ -1928,7 +1931,14 @@ export class EscapeScene extends Container {
 
   async act_laptop() {
     if (!this.reached('contagio') && !this.f.contain) return this.say(L('(La laptop del gerente. No debería revisarla sin su permiso.)', "(The manager's laptop. I shouldn't look at it without permission.)", '(O notebook do gerente. Não devo mexer nele sem permissão.)'));
-    if (this.f.contain) return this.say(L('La laptop está desconectada de la red: el cifrado se detuvo.', 'The laptop is off the network: the encryption has stopped.', 'O notebook está desconectado da rede: a criptografia parou.'));
+    if (this.f.contain && this.f.macGerencia) return this.say(L('La laptop está desconectada de la red: el cifrado se detuvo.', 'The laptop is off the network: the encryption has stopped.', 'O notebook está desconectado da rede: a criptografia parou.'));
+    if (this.f.contain) {
+      // ya se aisló la red: la laptop confirma que era el tercer equipo infectado
+      this.f.macGerencia = true;
+      await this.show(laptopSticker());
+      this.refreshHud();
+      return this.say(L('El cifrado se detuvo al aislarla de la red. Su MAC confirma que era el host desconocido del SIEM: PC-GERENCIA, puerto 06.', "The encryption stopped once it was isolated. Its MAC confirms it was the SIEM's unknown host: PC-GERENCIA, port 06.", 'A criptografia parou ao isolá-lo da rede. O MAC confirma que era o host desconhecido do SIEM: PC-GERENCIA, porta 06.'));
+    }
     this.f.macGerencia = true;
     await this.show(laptopSticker());
     this.refreshHud();

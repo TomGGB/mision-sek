@@ -438,7 +438,7 @@ export const QUESTS = {
   contagio: {
     main: true, title: 'Cortar o contágio', desc: 'A cada minuto, mais máquinas caem.', unlock: (f) => f.deepfake,
     steps: [
-      { label: 'Verifique o notebook do Joaquín', done: (f) => f.macGerencia },
+      { label: 'Verifique o notebook do Joaquín', done: (f) => f.macGerencia || f.contain },
       { label: 'Isole SÓ as máquinas infectadas', show: (f) => f.macGerencia, done: (f) => f.contain },
     ],
   },
