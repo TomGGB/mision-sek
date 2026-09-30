@@ -1,0 +1,6 @@
+node_modules
+dist
+# capturas de referencia de terceros: no se publican
+referencias/
+# configuración local de Claude Code
+.claude/

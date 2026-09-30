@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Misión SEK · Contrarreloj</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #060b18; overflow: hidden; }
+      #app { position: fixed; inset: 0; }
+      canvas { display: block; }
+      .agent-input {
+        width: 360px; height: 48px; box-sizing: border-box;
+        background: rgba(0, 229, 255, 0.08); border: 2px solid #00e5ff; border-radius: 10px;
+        color: #e6f1ff; font: 20px "Segoe UI", Roboto, Arial, sans-serif; text-align: center; outline: none;
+      }
+      .agent-input::placeholder { color: #8aa0c8; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

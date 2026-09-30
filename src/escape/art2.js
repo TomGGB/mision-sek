@@ -1,0 +1,268 @@
+import { makeTex, makeFrames, rng } from './pixel.js';
+import { logoCells, inLogo, pixelWord } from './logo.js';
+
+// Arte adicional para Recepción y Gerencia (48 px por tile).
+const OUT = '#23202a';
+
+const TILES = {
+  marble(P) {
+    P('#d9dde4', 0, 0, 48, 48);
+    P('#e3e6ec', 0, 0, 24, 24);
+    P('#e3e6ec', 24, 24, 24, 24);
+    const r = rng(5);
+    for (let k = 0; k < 5; k++) {
+      let x = Math.floor(r() * 48);
+      let y = Math.floor(r() * 48);
+      for (let s = 0; s < 14; s++) {
+        P('#c5cad3', x, y);
+        x += r() > 0.5 ? 1 : 0;
+        y += 1;
+      }
+    }
+    P('#bfc4cd', 0, 47, 48, 1);
+    P('#bfc4cd', 47, 0, 1, 48);
+    P('#f1f3f6', 0, 0, 48, 1);
+  },
+  carpetExec(P) {
+    P('#5a2330', 0, 0, 48, 48);
+    P.noise(0, 0, 48, 48, ['#4e1d29', '#652a38'], 160, 11);
+    for (let k = 0; k < 48; k += 12) P('#6b3040', k, 0, 1, 48);
+    P('#4a1b26', 0, 47, 48, 1);
+  },
+  exitMat(P) {
+    P('#2c303b', 0, 0, 48, 48);
+    P('#4a5060', 4, 0, 40, 48);
+    P('#5a6172', 6, 2, 36, 44);
+    for (let y = 6; y < 44; y += 4) P('#4a5060', 8, y, 32, 2);
+    P('#ffc83d', 20, 30, 8, 3);
+    P('#ffc83d', 22, 33, 4, 3);
+  },
+};
+
+export const tileTex2 = (name) => makeTex('t2:' + name, 48, 48, TILES[name]);
+
+function wood(P, x, y, w, h, top = '#6b4a2e', light = '#7e5936', dark = '#4d331d') {
+  P(OUT, x - 1, y - 1, w + 2, h + 2);
+  P(top, x, y, w, h);
+  P(light, x, y, w, 3);
+  P(dark, x, y + h - 3, w, 3);
+  const r = rng(w + h);
+  for (let k = 0; k < w / 8; k++) P(light, x + 2 + Math.floor(r() * (w - 20)), y + 5 + Math.floor(r() * (h - 10)), 10 + Math.floor(r() * 14), 1);
+}
+
+const PROPS = {
+  counter: [384, 72, (P) => {
+    P('rgba(0,0,0,0.2)', 6, 64, 372, 8);
+    P(OUT, 0, 8, 384, 58);
+    // mesón laqueado negro con franja de luz verde
+    P('#2a2a2a', 1, 9, 382, 18);
+    P('#3a3a3a', 1, 9, 382, 3);
+    P('#101010', 1, 25, 382, 2);
+    P('#161616', 1, 27, 382, 38);
+    P('#00e77c', 1, 44, 382, 3);
+    P('#0b4a2c', 1, 47, 382, 2);
+    P('#0c0c0c', 1, 60, 382, 5);
+    // libro de visitas
+    P(OUT, 40, 12, 44, 12);
+    P('#1f4580', 41, 13, 20, 10);
+    P('#f7f5ee', 61, 13, 22, 10);
+    for (let k = 0; k < 3; k++) P('#9aa0ab', 64, 15 + k * 3, 16, 1);
+    // campanita
+    P(OUT, 150, 12, 14, 10);
+    P('#ffc83d', 151, 13, 12, 8);
+    P('#ffe28a', 153, 14, 4, 2);
+  }],
+  logoWall: [192, 96, (P) => {
+    P(OUT, 6, 10, 180, 76);
+    P('#0a0a0a', 7, 11, 178, 74);
+    P('#141414', 7, 11, 178, 4);
+    // isotipo de SEK en pixel art + marca
+    for (const [x, y] of logoCells(1)) P(!inLogo(x + 0.5, y - 0.5) ? '#64ff7c' : '#00e77c', 18 + x * 2, 24 + y * 2, 2, 2);
+    pixelWord(P, 'SEK', 94, 34, 5, '#fafafa');
+    P('#00e77c', 7, 83, 178, 2);
+  }],
+  magazines: [48, 48, (P) => {
+    P('rgba(0,0,0,0.2)', 6, 40, 36, 6);
+    wood(P, 5, 18, 38, 20, '#8a6a4a', '#a07c57', '#6e5234');
+    P(OUT, 9, 14, 16, 12);
+    P('#ff5cc8', 10, 15, 14, 10);
+    P('#ffffff', 12, 17, 8, 2);
+    P(OUT, 22, 16, 16, 12);
+    P('#2c64d8', 23, 17, 14, 10);
+    P('#ffe066', 25, 19, 6, 2);
+  }],
+  usb: [48, 48, (P) => {
+    P('rgba(0,0,0,0.25)', 14, 32, 22, 4);
+    P(OUT, 14, 22, 20, 10);
+    P('#d11f3a', 15, 23, 14, 8);
+    P('#ff5c74', 15, 23, 14, 2);
+    P('#c9ced6', 29, 24, 5, 6);
+    P('#8e95a3', 30, 25, 1, 1);
+    P('#8e95a3', 32, 25, 1, 1);
+    P('#ffffff', 17, 26, 8, 2);
+  }],
+  cctv: [96, 96, (P) => {
+    P(OUT, 4, 8, 88, 64);
+    P('#1b1e26', 5, 9, 86, 62);
+    P('#3a3e4a', 44, 72, 8, 10);
+  }],
+  bookshelf: [96, 96, (P) => {
+    wood(P, 4, 2, 88, 92, '#5a3e28', '#6e4c31', '#3e2a1a');
+    const cols = ['#2c64d8', '#d11f3a', '#2e8a4a', '#ffc83d', '#a66bff', '#e6e9ee', '#ff8a3d', '#1f4580'];
+    const r = rng(8);
+    for (let row = 0; row < 3; row++) {
+      const y = 8 + row * 28;
+      P('#2e2014', 8, y, 80, 24);
+      let x = 10;
+      while (x < 84) {
+        const w = 4 + Math.floor(r() * 5);
+        const h = 16 + Math.floor(r() * 7);
+        const c = cols[Math.floor(r() * cols.length)];
+        P(c, x, y + 24 - h, w, h);
+        P('rgba(255,255,255,0.25)', x, y + 24 - h, 1, h);
+        x += w + 1;
+      }
+      P('#6e4c31', 8, y + 24, 80, 3);
+    }
+    // libro destacado (cifrado)
+    P('#00e5ff', 40, 43, 6, 21);
+    P('#ffffff', 41, 47, 4, 2);
+  }],
+  tvWall: [192, 96, (P) => {
+    P(OUT, 4, 4, 184, 84);
+    P('#15171d', 5, 5, 182, 82);
+    P('#2a2e39', 5, 5, 182, 3);
+    P('#3a3e4a', 80, 88, 32, 6);
+  }],
+  meetingTable: [384, 104, (P) => {
+    P('rgba(0,0,0,0.25)', 10, 94, 364, 10);
+    wood(P, 4, 10, 376, 80, '#4d331d', '#5f4128', '#36220f');
+    P('#5f4128', 8, 14, 368, 70);
+    P('#6e4c31', 8, 14, 368, 4);
+    // documentos y tazas
+    P(OUT, 250, 28, 40, 28);
+    P('#f7f5ee', 251, 29, 38, 26);
+    for (let k = 0; k < 4; k++) P('#9aa0ab', 256, 34 + k * 5, 26, 1);
+    P(OUT, 320, 40, 12, 12);
+    P('#f2f5f9', 321, 41, 10, 10);
+    P('#6b3e26', 322, 42, 8, 3);
+    P(OUT, 60, 50, 12, 12);
+    P('#f2f5f9', 61, 51, 10, 10);
+    P('#6b3e26', 62, 52, 8, 3);
+  }],
+  safe: [48, 72, (P) => {
+    P('rgba(0,0,0,0.3)', 4, 64, 40, 8);
+    P(OUT, 4, 8, 40, 60);
+    P('#4a4f5c', 5, 9, 38, 58);
+    P('#5d6371', 5, 9, 38, 3);
+    P('#343844', 5, 62, 38, 5);
+    P(OUT, 9, 14, 30, 44);
+    P('#565c6a', 10, 15, 28, 42);
+    P.ell('#8e95a3', 24, 32, 7, 7, OUT);
+    P.ell('#b9bec8', 24, 32, 4, 4);
+    P('#23202a', 23, 25, 2, 3);
+    P('#c9ced6', 33, 40, 3, 10);
+  }],
+  award: [48, 48, (P) => {
+    P(OUT, 8, 4, 32, 38);
+    P('#c9a24a', 9, 5, 30, 36);
+    P('#f7f5ee', 12, 8, 24, 30);
+    P('#2c64d8', 16, 12, 16, 2);
+    for (let k = 0; k < 3; k++) P('#9aa0ab', 15, 18 + k * 4, 18, 1);
+    P.ell('#d11f3a', 24, 32, 4, 4);
+  }],
+  coatRack: [48, 96, (P) => {
+    P('rgba(0,0,0,0.2)', 10, 88, 28, 7);
+    P(OUT, 22, 10, 5, 82);
+    P('#5a3e28', 23, 10, 3, 82);
+    P(OUT, 12, 88, 25, 5);
+    P('#5a3e28', 13, 89, 23, 3);
+    // chaqueta de Pedro
+    P(OUT, 11, 16, 26, 44);
+    P('#3c6e47', 12, 17, 24, 42);
+    P('#4f8a5b', 12, 17, 24, 4);
+    P('#2d5436', 23, 21, 2, 38);
+    P('#2d5436', 14, 44, 8, 6);
+    P('#1b1e26', 16, 42, 5, 8); // teléfono asomando
+    P('#9ec9ff', 17, 43, 3, 4);
+    P(OUT, 18, 8, 12, 6);
+    P('#8e95a3', 19, 9, 10, 4);
+  }],
+  execChair: [48, 48, (P) => {
+    P('rgba(0,0,0,0.18)', 10, 40, 28, 6);
+    P(OUT, 11, 4, 26, 22);
+    P('#2b1d22', 12, 5, 24, 20);
+    P('#402a31', 13, 6, 22, 3);
+    P(OUT, 9, 24, 30, 12);
+    P('#35242a', 10, 25, 28, 10);
+    P('#1b1d24', 22, 36, 4, 6);
+    P('#1b1d24', 12, 42, 24, 2);
+  }],
+  wallDoor: [48, 96, (P) => {
+    P('#23202a', 0, 0, 48, 96);
+    P('#5a6170', 2, 4, 44, 92);
+    P('rgba(170,215,245,0.55)', 6, 8, 17, 86);
+    P('rgba(170,215,245,0.55)', 25, 8, 17, 86);
+    P('rgba(255,255,255,0.4)', 9, 12, 3, 30);
+    P('rgba(255,255,255,0.4)', 28, 12, 3, 30);
+    P('#c9ced6', 20, 50, 2, 12);
+    P('#c9ced6', 26, 50, 2, 12);
+    P('#00b8d4', 2, 4, 44, 3);
+  }],
+};
+
+export const propTex2 = (name) => {
+  const [w, h, draw] = PROPS[name];
+  return makeTex('p2:' + name, w, h, draw);
+};
+export const hasProp2 = (name) => !!PROPS[name];
+
+// ─────────── Animaciones ───────────
+
+/** Monitor de cámaras de seguridad: 4 vistas con ruido. */
+export const cctvFrames = () =>
+  makeFrames('cctv', 96, 96, 3, (P, i) => {
+    const r = rng(20 + i);
+    for (let k = 0; k < 4; k++) {
+      const x = 8 + (k % 2) * 41;
+      const y = 12 + Math.floor(k / 2) * 29;
+      P('#23303a', x, y, 39, 27);
+      P('#3a4a58', x, y + 18, 39, 9);
+      for (let n = 0; n < 40; n++) P('rgba(255,255,255,0.18)', x + Math.floor(r() * 39), y + Math.floor(r() * 27));
+      P(k === 3 && i !== 1 ? '#ff3b5c' : '#2bff88', x + 2, y + 2, 3, 3);
+      if (k === 1) {
+        P('#e0702a', x + 18 + i * 2, y + 8, 6, 12); // el "técnico" en cámara
+        P('#f1c9a0', x + 19 + i * 2, y + 5, 4, 4);
+      }
+    }
+  });
+
+/** Laptop de gerencia cifrándose (barra de progreso). */
+export const laptopFrames = (encrypting) =>
+  makeFrames('laptop' + encrypting, 48, 48, 4, (P, i) => {
+    P('rgba(0,0,0,0.25)', 6, 38, 36, 5);
+    P(OUT, 8, 6, 32, 24);
+    P('#2a2e39', 9, 7, 30, 22);
+    P(encrypting ? (i % 2 ? '#9a1028' : '#7a0d1f') : '#133b6b', 11, 9, 26, 18);
+    if (encrypting) {
+      P('#ffffff', 14, 13, 20, 2);
+      P('#3a0a14', 14, 20, 20, 4);
+      P('#ffc83d', 14, 20, 6 + i * 3, 4);
+    } else {
+      P('#2bff88', 14, 13, 8, 8);
+      P('#e6f1ff', 24, 14, 10, 2);
+    }
+    P(OUT, 4, 29, 40, 9);
+    P('#b9bec8', 5, 30, 38, 7);
+    P('#8e95a3', 8, 31, 32, 3);
+    P('#ffffff', 30, 34, 8, 2); // etiqueta MAC
+  });
+
+/** Destello sobre objetos en el suelo. */
+export const sparkleFrames = () =>
+  makeFrames('sparkle', 48, 48, 4, (P, i) => {
+    const s = [0, 2, 3, 1][i];
+    if (!s) return;
+    P('#ffffff', 34, 14 - s, 1, s * 2 + 1);
+    P('#ffffff', 34 - s, 14, s * 2 + 1, 1);
+  });

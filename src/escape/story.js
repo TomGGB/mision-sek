@@ -1,0 +1,319 @@
+// ════════════════════════════════════════════════════════════════════
+//  Misión SEK · Contrarreloj — guion, puzles y textos
+// ════════════════════════════════════════════════════════════════════
+
+export const TIME_LIMIT = 25 * 60;
+export const PIN = '1403';
+export const SAFE_CODE = '415';
+
+// ─────────────── Actos y objetivos ───────────────
+export const ACTS = [
+  {
+    id: 1, title: 'ACTO I · LLEGADA',
+    objectives: [
+      { id: 'intruder', label: 'VERIFICAR AL VISITANTE' },
+      { id: 'usb', label: 'NEUTRALIZAR EL USB SOSPECHOSO' },
+    ],
+  },
+  {
+    id: 2, title: 'ACTO II · EL BROTE',
+    objectives: [
+      { id: 'origin', label: 'DESCUBRIR CÓMO COMENZÓ EL ATAQUE' },
+      { id: 'phishReport', label: 'DOCUMENTAR LAS SEÑALES DE PHISHING' },
+      { id: 'hosts', label: 'IDENTIFICAR LOS EQUIPOS INFECTADOS' },
+    ],
+  },
+  {
+    id: 3, title: 'ACTO III · CONTRAATAQUE',
+    objectives: [
+      { id: 'deepfake', label: 'FRENAR EL FRAUDE EN GERENCIA' },
+      { id: 'contain', label: 'AISLAR LOS EQUIPOS INFECTADOS' },
+      { id: 'restored', label: 'RESTAURAR DESDE UN RESPALDO VERIFICADO' },
+      { id: 'recover', label: 'INFORMAR AL SOC' },
+    ],
+  },
+];
+
+/** Pista que se muestra según el avance. */
+export function hint(f) {
+  if (!f.intruder) return f.askedId ? 'Revisa el sistema de visitas de recepción.' : 'Habla con el guardia y con el visitante.';
+  if (!f.usb) return f.usbTaken ? '¿Qué debes hacer con un USB encontrado?' : 'Algo brilla en la sala de espera...';
+  if (!f.act2) return 'Sube a la oficina: la puerta está al fondo de recepción.';
+  if (!f.pinOk) return f.sawRansom || f.triedPin ? 'Encuentra el PIN del computador de Pedro.' : 'Revisa los computadores.';
+  if (!f.mfaOk) return f.hasPhone ? 'Ingresa el código MFA antes de que expire.' : 'El PC pide un segundo factor. ¿Dónde está el teléfono de Pedro?';
+  if (!f.origin) return 'Revisa los correos de Pedro (y sus encabezados).';
+  if (!f.phishReport) return 'Marca TODAS las señales de phishing del correo.';
+  if (!f.doorOpen) return f.hasCard ? 'Abre la sala de servidores.' : 'Necesitas una tarjeta de acceso para la sala de servidores.';
+  if (!f.hosts) return 'Revisa la consola del SIEM en la sala de servidores.';
+  if (!f.deepfake) return 'El SIEM detectó un equipo desconocido... ¿en Gerencia?';
+  if (!f.hasEnvelope) return 'Abre la caja fuerte de Gerencia: la combinación está cifrada.';
+  if (!f.contain) return f.macGerencia ? 'Desconecta del switch los 3 equipos infectados (compara las MAC).' : 'Busca la MAC del equipo de Gerencia.';
+  if (!f.restored) return 'Verifica la integridad de los respaldos antes de restaurar.';
+  return 'Informa al SOC por teléfono con datos precisos.';
+}
+
+// ─────────────── Introducción ───────────────
+export const INTRO = [
+  'Lunes, 08:40. Edificio corporativo de SEK.',
+  'Hoy es tu primer día en el equipo de ciberseguridad.',
+  'Pero algo no anda bien: el SOC detectó actividad extraña en la red hace unos minutos.',
+  'Tienes 25 minutos antes de que un posible ataque se propague a toda la empresa. ¡El tiempo corre!',
+];
+
+export const ACT2_INTRO = [
+  'Al entrar a la oficina, todas las alarmas se encienden.',
+  '"ALERTA: RANSOMWARE DETECTADO EN LA RED CORPORATIVA."',
+];
+
+// ─────────────── Acto I: Recepción ───────────────
+export function luisLine(f) {
+  if (!f.intruder) return ['Buenos días. Soy Luis, de seguridad. Qué bueno que llegaste.', 'Ese técnico de impresoras lleva rato insistiendo en subir a la oficina. Dice que olvidó su tarjeta...', 'Yo no puedo abandonar el mesón. ¿Me ayudas a verificar si realmente lo esperan? El sistema de visitas está en el computador del mesón.'];
+  if (!f.usb) return ['Gracias por lo del técnico. Revisa bien la sala de espera: esta mañana vi a alguien agacharse junto al sofá.'];
+  return ['Todo en orden por aquí. ¡Sube a la oficina, te necesitan!'];
+}
+
+export const MARCO_ASK = [
+  '¡Hola! Qué suerte. Soy Marco, técnico de impresoras.',
+  'Olvidé mi tarjeta en la camioneta y tengo que revisar la impresora del segundo piso. Es urgente, ¿me dejas pasar contigo? Solo serán cinco minutos...',
+];
+export const MARCO_CHOICES = ['Claro, pasa conmigo', 'Primero muéstrame tu identificación', 'No puedo, habla con el guardia'];
+
+export const VISITOR_SYSTEM = [
+  'SISTEMA DE VISITAS · Lunes',
+  '',
+  'Visitas agendadas hoy:',
+  '  10:00  Auditoría ISO 27001 (2 personas)',
+  '  15:30  Entrevista RR.HH. — Sofía Paredes',
+  '',
+  'Proveedores autorizados de mantención:',
+  '  • ImpriTec SpA ........ impresoras',
+  '  • ClimaSur Ltda ....... climatización',
+  '  • LimpiaPro ........... aseo (viernes)',
+  '',
+  'Próxima mantención de impresoras: jueves 09:00',
+];
+
+export const MARCO_CONFRONT = ['Marco, no estás agendado y PrintFix no es nuestro proveedor. Espera aquí mientras seguridad lo verifica.', 'Está bien, te dejo pasar esta vez', 'Llama a PrintFix al número de tu tarjeta para confirmar'];
+
+export const LOGBOOK = [
+  'LIBRO DE VISITAS',
+  '',
+  '08:02  ImpriTec SpA ... NO',
+  '08:31  "Marco" — PrintFix — sin firma',
+  '08:33  Pidió ver el WiFi de visitas',
+  '08:35  Preguntó por "la oficina de TI"',
+  '',
+  'Nota de Luis: ¿PrintFix? No lo conozco.',
+];
+
+export const USB_CHOICES = ['Conectarlo al PC de recepción para ver de quién es', 'Entregárselo a Luis sin conectarlo, para que TI lo analice', 'Botarlo a la basura'];
+
+// ─────────────── Acto II: Oficina ───────────────
+export function camilaLine(f) {
+  if (!f.sawRansom) return ['¡Ayuda! Estaba revisando la minuta y mi pantalla se puso roja con una calavera...', 'Revisa mi computador, ahí aparece un mensaje.'];
+  if (!f.pinOk) return ['Pedro me escribió: "Usen mi PC para investigar, mi teléfono quedó en la chaqueta". Salió corriendo a una reunión.', 'Su PC tiene PIN... siempre dice que usa "una fecha que nunca olvida".'];
+  if (!f.mfaOk) return ['Su computador también pide un código del teléfono. El perchero está junto a la entrada.'];
+  if (!f.phishReport) return ['¿Encontraste el correo? A mí también me llegan avisos falsos de paquetes retenidos...'];
+  if (!f.doorOpen) return ['Hay que ir a la sala de servidores. La tarjeta de TI... la vi entre unas cajas en la mesa grande.'];
+  if (!f.contain) return ['Los cables de red de todos los PC van al switch de la sala de servidores.', 'Ah, y don Joaquín de Gerencia dijo que su laptop estaba "rarísima".'];
+  if (!f.restored) return ['TI siempre dice: "Antes de restaurar, verifiquen que el respaldo no esté alterado".'];
+  if (!f.recover) return ['¡Mi PC volvió! ¿Ya llamaste al SOC? El teléfono está en la sala de servidores.'];
+  return ['¡Gracias! La próxima vez que vea un adjunto raro, lo reporto de inmediato.'];
+}
+
+export const EMAILS = [
+  {
+    id: 'rrhh', time: '07:58', fromName: 'Recursos Humanos', fromAddr: 'rrhh@sek.io',
+    subject: 'Recordatorio: capacitación anual',
+    body: 'Hola Pedro:\nRecuerda completar la capacitación de seguridad antes del viernes desde la intranet.\n\nSaludos, RR.HH.',
+    headers: ['Return-Path: <rrhh@sek.io>', 'SPF: PASS (sek.io)', 'DKIM: PASS', 'Reply-To: rrhh@sek.io'],
+    why: 'Es de RR.HH., del dominio real sek.io y sus encabezados son válidos (SPF y DKIM PASS).',
+  },
+  {
+    id: 'minuta', time: '08:05', fromName: 'Camila Rojas', fromAddr: 'crojas@sek.io', attachment: 'Minuta_reunion.pdf',
+    subject: 'Minuta de la reunión del viernes',
+    body: 'Pedro, te dejo la minuta de la reunión con el cliente. Revisa los acuerdos del punto 3.\n\nCamila',
+    headers: ['Return-Path: <crojas@sek.io>', 'SPF: PASS (sek.io)', 'DKIM: PASS', 'Reply-To: crojas@sek.io'],
+    why: 'Camila es compañera, sus encabezados son válidos y su PC fue infectado DESPUÉS (08:15), como víctima.',
+  },
+  {
+    id: 'dhl', time: '08:12', fromName: 'DHL Express', fromAddr: 'avisos@dhl-entregas.info', attachment: 'Factura_DHL_4471.zip',
+    subject: '¡URGENTE! Paquete retenido: factura impaga',
+    body: 'Estimado cliente:\nSu paquete está retenido por una factura impaga. Descargue y abra el archivo adjunto HOY para evitar la devolución y un recargo.\n\nDHL Express',
+    headers: ['Return-Path: <bounce@mail-x93.ru>', 'SPF: FAIL (dhl-entregas.info)', 'DKIM: none', 'Reply-To: pagos.dhl@protonmail.com', 'Adjunto abierto: 08:13 por pedro.soto'],
+  },
+  {
+    id: 'm365', time: '08:25', fromName: 'Microsoft 365', fromAddr: 'no-reply@micros0ft-login.com',
+    subject: 'Tu contraseña expira hoy',
+    body: 'Tu contraseña de Microsoft 365 expira hoy. Haz clic en "Mantener contraseña" para conservarla.\n\n[ Mantener contraseña ]',
+    headers: ['Return-Path: <x@micros0ft-login.com>', 'SPF: FAIL', 'DKIM: none', 'Enlace clickeado: NO'],
+    why: 'También es phishing (dominio "micros0ft-login.com"), pero llegó a las 08:25, DESPUÉS del inicio del cifrado (08:15), y nadie hizo clic. No fue el origen.',
+  },
+  {
+    id: 'soporte', time: '08:31', fromName: 'Mesa de Ayuda', fromAddr: 'soporte@sek.io',
+    subject: 'Mantención programada del sábado',
+    body: 'Les informamos que el sábado entre 10:00 y 12:00 habrá una mantención programada de la VPN.\n\nMesa de Ayuda TI',
+    headers: ['Return-Path: <soporte@sek.io>', 'SPF: PASS (sek.io)', 'DKIM: PASS'],
+    why: 'Es informativo, del dominio real, con encabezados válidos, y llegó mucho después del inicio del ataque.',
+  },
+];
+
+export const ORIGIN_EXPLAIN = [
+  '¡Ese es! Pedro abrió el adjunto a las 08:13 y dos minutos después comenzó el cifrado.',
+  'Ahora documentemos las señales para el reporte de phishing.',
+];
+
+export const PHISH_SIGNALS = [
+  { text: 'El dominio del remitente (dhl-entregas.info) no es el oficial', ok: true },
+  { text: 'Crea urgencia: "abra el archivo HOY"', ok: true },
+  { text: 'Trae un adjunto comprimido (.zip) inesperado', ok: true },
+  { text: 'Saludo genérico: "Estimado cliente"', ok: true },
+  { text: 'Encabezados: SPF FAIL y Reply-To a otro dominio', ok: true },
+  { text: 'Llegó en horario laboral', ok: false },
+  { text: 'El asunto está escrito en español', ok: false },
+];
+
+export const DIAGRAM = [
+  'SW-CORE-01 · Asignación de puertos',
+  '',
+  '01  Servidor de backups (BACKUP-SRV)',
+  '02  Router de Internet',
+  '03  PC-PEDRO',
+  '04  Impresora',
+  '05  PC-CAMILA',
+  '06  ▓▓▓▓▓▓▓▓ (mancha de café)',
+  '07  PC-ANDRES (en servicio técnico)',
+  '08  Wi-Fi de invitados',
+];
+
+export const PORTS = [
+  { mac: '3C:52:82:00:01:B1', mbps: 12 },
+  { mac: '3C:52:82:A0:77:02', mbps: 35 },
+  { mac: '3C:52:82:4B:10:A7', mbps: 96 },
+  { mac: '3C:52:82:5E:21:44', mbps: 1 },
+  { mac: '3C:52:82:77:C2:05', mbps: 91 },
+  { mac: '3C:52:82:1F:9A:3F', mbps: 98 },
+  { mac: '— sin enlace —', mbps: 0 },
+  { mac: '3C:52:82:E3:0B:18', mbps: 8 },
+];
+export const INFECTED_PORTS = [3, 5, 6];
+
+export const SIEM = [
+  'SIEM SEK · Correlación de alertas · últimos 30 min',
+  '',
+  '08:13  PC-PEDRO   wscript.exe ← Factura_DHL_4471.zip',
+  '08:14  PC-PEDRO   cifrador.exe  CRÍTICO',
+  '08:15  3C:52:82:4B:10:A7 → SMB a 14 equipos',
+  '08:15  PC-CAMILA  archivos .locked  CRÍTICO',
+  '08:16  3C:52:82:77:C2:05 → SMB a 9 equipos',
+  '08:21  HOST DESCONOCIDO  MAC 3C:52:82:1F:9A:3F',
+  '       cifrado masivo en curso  CRÍTICO',
+  '08:22  Origen físico: piso 2, ala GERENCIA',
+];
+
+export const BACKUPS = [
+  { name: 'backup_lunes_06-00', info: '06:00 · 2,1 GB', hash: 'OK · SHA-256 coincide con el catálogo' },
+  { name: 'backup_lunes_07-00', info: '07:00 · 2,1 GB', hash: 'OK · SHA-256 coincide con el catálogo' },
+  { name: 'backup_lunes_08-00', info: '08:00 · 2,2 GB', hash: '✗ SHA-256 NO coincide: modificado 08:18 por cifrador.exe' },
+  { name: 'backup_lunes_08-30', info: '08:30 · 2,3 GB', hash: '✗ 312 archivos .locked detectados' },
+];
+export const GOOD_BACKUP = 1;
+
+// ─────────────── Acto III: Gerencia ───────────────
+export function joaquinLine(f) {
+  if (!f.deepfake) return null;
+  if (!f.hasEnvelope) return ['¡Me salvaste de transferir 48 millones a unos estafadores!', 'La contraseña de emergencia del servidor de respaldos está en la caja fuerte.', 'Nunca recuerdo la combinación... la dejé cifrada en la pizarra. El método está en mi libro favorito del estante.', 'Ah, y mi laptop está rarísima. Mírala tú, por favor.'];
+  if (!f.contain) return ['Mi laptop es PC-GERENCIA. Tiene una etiqueta con su MAC abajo.'];
+  return ['Nunca más apruebo una transferencia sin verificar por otro canal. ¡Gracias!'];
+}
+
+export const DEEPFAKE = {
+  intro: [
+    'Joaquín, qué bueno que contestas. Por el incidente, necesitamos pagarle HOY a un proveedor nuevo de recuperación de datos.',
+    'Transfiere 48 millones a la cuenta que te envié por chat. Es confidencial: no lo comentes con nadie, ni con TI. Estoy entrando a un vuelo.',
+  ],
+  joaquin: 'Eh... claro, don Carlos. Ya abro el banco...',
+  choices: [
+    'Que haga la transferencia: es el gerente general',
+    'Que corte y llame a don Carlos a su número de siempre para confirmar',
+    'Preguntarle al "gerente" si realmente es él',
+  ],
+};
+export const DEEPFAKE_WRONG = [
+  'Joaquín alcanza a ingresar los datos... ¡el banco bloquea la transferencia por sospechosa! Por poco.',
+  'Una orden urgente, confidencial y por un canal inusual es la receta del fraude del CEO. Siempre verifica por otro canal.',
+];
+export const DEEPFAKE_ASK = ['"¡Por supuesto que soy yo, Joaquín! No hay tiempo, transfiere ya."', 'Un deepfake siempre dirá que es real. Preguntarle no verifica nada.'];
+export const DEEPFAKE_WIN = [
+  'Joaquín llama al celular de don Carlos... "¿Transferencia? Estoy en una reunión en Santiago, yo no te he llamado."',
+  'La imagen de la videollamada se distorsiona y se corta. Era un DEEPFAKE: video y voz generados con inteligencia artificial.',
+  'Señales: urgencia, secreto, un canal inusual, un pedido de dinero y pequeños fallos en la imagen. Verificar por otro canal lo detuvo.',
+];
+
+export const CIPHER_BOARD = ['FXDWUR', 'XQR', 'FLQFR'];
+export const CIPHER_SHIFT = 3;
+export const BOOK = [
+  '"CRIPTOGRAFÍA PARA GERENTES"',
+  '',
+  'Capítulo 1 · El cifrado César',
+  '',
+  'Julio César desplazaba cada letra',
+  'TRES posiciones en el alfabeto:',
+  '  A → D,  B → E,  C → F ...',
+  '',
+  'Para descifrar, retrocede 3 letras.',
+  '',
+  '(Nota al margen: ¡jamás lo uses para',
+  ' proteger algo importante!)',
+];
+
+// ─────────────── Informe al SOC ───────────────
+export const REPORT_FIELDS = [
+  { label: 'Origen del ataque', options: ['USB encontrado en recepción', 'Correo de phishing "DHL" con adjunto .zip', 'El técnico falso'], ok: 1 },
+  { label: 'Equipos afectados', options: ['PC-PEDRO', 'PC-PEDRO y PC-CAMILA', 'PC-PEDRO, PC-CAMILA y PC-GERENCIA'], ok: 2 },
+  { label: 'Respaldo restaurado', options: ['08:30', '08:00', '07:00 (verificado)'], ok: 2 },
+  { label: 'Otros incidentes', options: ['Ninguno', 'Tailgating, USB señuelo y fraude con deepfake', 'Solo el USB'], ok: 1 },
+  { label: 'Recomendación', options: ['Sancionar a Pedro', 'Bloquear dhl-entregas.info, capacitar al personal y revisar accesos', 'Pagar el rescate por si acaso'], ok: 1 },
+];
+
+export const EPILOGUE = [
+  '09:05. Los sistemas de SEK vuelven a funcionar.',
+  'El SOC bloqueó los dominios maliciosos y alertó a todo el personal.',
+  'Marco, el falso técnico, fue identificado por las cámaras: buscaba instalar un dispositivo en la red.',
+  'La Directora Paz, CISO de SEK, te llama: "Hoy demostraste que la mejor defensa es una persona bien entrenada. Bienvenido/a al equipo."',
+];
+
+export const LESSONS = [
+  ['🚪 Tailgating', 'No dejes pasar a nadie sin credencial; verifica las visitas.'],
+  ['💾 USB señuelo', 'Un USB encontrado nunca se conecta: se entrega a TI.'],
+  ['📧 Phishing', 'Revisa dominio, urgencia, adjuntos y encabezados (SPF).'],
+  ['🔑 Contraseñas', 'Nunca uses datos personales, como tu cumpleaños, en un PIN.'],
+  ['📱 MFA', 'El segundo factor frena al atacante que solo tiene tu contraseña.'],
+  ['🪪 Seguridad física', 'Tarjetas y teléfonos sin vigilancia son una puerta abierta.'],
+  ['🎭 Deepfake / BEC', 'Pedidos urgentes de dinero: verifícalos siempre por otro canal.'],
+  ['🔌 Contención', 'Aísla SOLO los equipos infectados, identificados por su MAC.'],
+  ['🧮 Integridad', 'Verifica el hash de un respaldo antes de restaurarlo.'],
+  ['📞 Reporte', 'Informa al SOC con datos concretos y sin culpar a nadie.'],
+];
+
+// ─────────────── Objetos simples ───────────────
+export const FLAVOR = {
+  clock: 'El reloj de la oficina. Cada segundo cuenta.',
+  poster: 'Afiche: "PIENSA ANTES DE HACER CLIC. Verifica el remitente, desconfía de la urgencia y reporta al SOC".',
+  poster2: 'Afiche: "PROTOCOLO ANTE RANSOMWARE: 1) Aislar los equipos afectados. 2) No pagar el rescate. 3) Restaurar desde un respaldo verificado. 4) Reportar al SOC".',
+  lobbyPoster: 'Afiche: "¿Alguien te sigue por la puerta? No le abras. La seguridad empieza en la entrada".',
+  plant: 'Una planta bien cuidada... a diferencia de las contraseñas de esta oficina.',
+  cooler: 'Un dispensador de agua. No hay tiempo para descansos.',
+  sofa: 'Un sofá cómodo. No es momento de sentarse.',
+  flowers: 'Flores azules sobre una mesa. Alguien se esmera en decorar la oficina.',
+  rack: 'Servidores funcionando. Sus luces parpadean sin descanso.',
+  mug: 'Una taza de café aún tibia. Camila salió corriendo al ver su pantalla.',
+  pcAndres: 'El monitor está apagado. El PC de Andrés está en el servicio técnico.',
+  deskAndres: 'El escritorio de Andrés está vacío.',
+  trash: 'Un papel arrugado: "Wi-Fi invitados: Invitados2024". Los documentos sensibles se trituran, no se botan.',
+  magazines: 'Revistas de tecnología. Una portada dice: "El 90% de los ataques empieza con un correo".',
+  alarm: 'Una luz de emergencia: el sistema detectó actividad maliciosa en la red.',
+  award: 'Un diploma: "SEK · Certificación ISO 27001".',
+  table: 'La mesa de reuniones de Gerencia. Hay documentos del cierre de mes.',
+  execChair: 'Un sillón de cuero. Muy elegante.',
+};
