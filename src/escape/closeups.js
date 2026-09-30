@@ -20,6 +20,7 @@ export class Closeup extends Container {
     b.on('pointertap', () => this.close());
     this.addChild(b);
     const view = new Container();
+    this.view = view;
     build(view);
     view.position.set(W / 2, H / 2 - 20);
     view.scale.set(0.9);
@@ -34,6 +35,12 @@ export class Closeup extends Container {
   close() {
     sfx.click();
     this.onDone?.();
+  }
+
+  /** Las vistas animadas registran view.onTick(dt, t). */
+  update(dt) {
+    this.t = (this.t ?? 0) + dt;
+    this.view.onTick?.(dt, this.t);
   }
 
   key(e) {

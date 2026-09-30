@@ -8,8 +8,9 @@ import { tileTex2, propTex2, hasProp2, cctvFrames, laptopFrames, sparkleFrames, 
 import { charFrames } from './chars.js';
 import { MAPS, RW, RH } from './maps.js';
 import { rpgWindow, ptxt, DialogBox, MenuList, blocker, WIN_BG } from './ui.js';
-import { Closeup, paper, whiteboard, calendar, photo, ransomScreen, terminal, fakeBadge, laptopSticker, envelope } from './closeups.js';
-import { Keypad, EmailClient, Checklist, PatchPanel, BackupTerminal, CipherBoard, VideoCall, ReportForm, totp } from './widgets.js';
+import { Closeup, paper, whiteboard, calendar, photo, terminal, fakeBadge, envelope } from './closeups.js';
+import { ransomScreen, laptopSticker, PcLogin } from './screens.js';
+import { Keypad, EmailClient, Checklist, PatchPanel, BackupTerminal, CipherBoard, VideoCall, ReportForm, totp, totpLeft } from './widgets.js';
 import * as S from './story.js';
 import { L } from '../i18n.js';
 import { EscapeResult } from './EscapeResult.js';
@@ -1653,7 +1654,7 @@ export class EscapeScene extends Container {
       await this.say(L('El computador de Pedro está bloqueado. Pide un PIN de 4 dígitos.', 'Pedro\'s computer is locked. It asks for a 4-digit PIN.', 'O computador do Pedro está bloqueado. Pede um PIN de 4 dígitos.'));
       const ok = await this.open(
         (done) =>
-          new Keypad({
+          new PcLogin({ totp, totpLeft,
             title: L('PC-PEDRO · Ingresa tu PIN', 'PC-PEDRO · Enter your PIN', 'PC-PEDRO · Digite seu PIN'),
             check: (code) => {
               if (code === S.PIN) return true;
@@ -1677,7 +1678,7 @@ export class EscapeScene extends Container {
       await this.say(L('El PC pide el código de 6 dígitos de SEK Authenticator. Tengo el teléfono de Pedro: el código cambia cada 30 segundos, ¡hay que ser rápido!', 'The PC wants the 6-digit SEK Authenticator code. I have Pedro\'s phone: the code changes every 30 seconds, so be quick!', 'O PC pede o código de 6 dígitos do SEK Authenticator. Tenho o celular do Pedro: o código muda a cada 30 segundos, seja rápido!'));
       const ok = await this.open(
         (done) =>
-          new Keypad({
+          new PcLogin({ totp, totpLeft,
             title: L('Verificación en dos pasos (MFA)', 'Two-step verification (MFA)', 'Verificação em duas etapas (MFA)'),
             len: 6,
             phone: true,
@@ -1935,12 +1936,12 @@ export class EscapeScene extends Container {
     if (this.f.contain) {
       // ya se aisló la red: la laptop confirma que era el tercer equipo infectado
       this.f.macGerencia = true;
-      await this.show(laptopSticker());
+      await this.show(laptopSticker(this.f.contain));
       this.refreshHud();
       return this.say(L('El cifrado se detuvo al aislarla de la red. Su MAC confirma que era el host desconocido del SIEM: PC-GERENCIA, puerto 06.', "The encryption stopped once it was isolated. Its MAC confirms it was the SIEM's unknown host: PC-GERENCIA, port 06.", 'A criptografia parou ao isolá-lo da rede. O MAC confirma que era o host desconhecido do SIEM: PC-GERENCIA, porta 06.'));
     }
     this.f.macGerencia = true;
-    await this.show(laptopSticker());
+    await this.show(laptopSticker(this.f.contain));
     this.refreshHud();
     return this.say(L('¡La laptop de Gerencia se está cifrando! Su MAC coincide con el host desconocido del SIEM: PC-GERENCIA está en el puerto 06.', 'The Management laptop is being encrypted! Its MAC matches the SIEM\'s unknown host: PC-GERENCIA is on port 06.', 'O notebook da Gerência está sendo criptografado! O MAC bate com o host desconhecido do SIEM: PC-GERENCIA está na porta 06.'));
   }
