@@ -108,7 +108,11 @@ export const MAPS = {
       { tex: 'phone', x: 17, y: 12, w: 1, h: 1, act: 'phone' },
       { tex: 'plant', x: 22, y: 13, w: 1, h: 1, act: 'plant' },
     ],
-    npcs: [{ id: 'camila', x: 14, y: 6, dir: 'left', act: 'camila' }],
+    npcs: [
+      { id: 'camila', x: 14, y: 6, dir: 'left', act: 'camila' },
+      // Cameo: Pablo Videla, hacker profesional del Red Team de SEK
+      { id: 'pablo', x: 19, y: 7, dir: 'down', act: 'pablo' },
+    ],
   },
 
   // ═════════════════════════ GERENCIA ═════════════════════════

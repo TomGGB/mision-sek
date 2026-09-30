@@ -219,6 +219,22 @@ export const BACKUPS = [
 ];
 export const GOOD_BACKUP = 1;
 
+// ─────────────── Cameo: Pablo Videla (Red Team) ───────────────
+export function pabloLine(f, met) {
+  const intro = met ? [] : [
+    'Pablo Videla, Red Team de SEK. Hackeo empresas todos los días... con permiso, para que los malos no lo hagan primero.',
+    'Hoy alguien se me adelantó. Te doy una mano: pensemos como el atacante.',
+  ];
+  let tip;
+  if (!f.hosts) tip = 'Los atacantes aman moverse por SMB, equipo por equipo. El SIEM de esa consola ya lo vio todo: los logs no mienten.';
+  else if (!f.deepfake) tip = 'Si yo fuera el atacante, me escondería en el equipo que nadie vigila. Y cuando hay pánico, la gente aprueba cualquier cosa... ¿revisaste Gerencia?';
+  else if (!f.contain) tip = 'Un nombre de equipo se puede falsificar; una MAC en el switch, no tan fácil. Cruza las del SIEM con las de cada puerto.';
+  else if (!f.restored) tip = 'Todo buen ransomware ataca también los respaldos. Verifica los hashes antes de confiar en cualquiera.';
+  else if (!f.recover) tip = 'Casi. Un incidente no termina hasta que se reporta: llama al SOC con datos precisos.';
+  else tip = 'Buen trabajo. Te voy a pedir para el próximo pentest.';
+  return [...intro, tip];
+}
+
 // ─────────────── Acto III: Gerencia ───────────────
 export function joaquinLine(f) {
   if (!f.deepfake) return null;
@@ -280,6 +296,7 @@ export const EPILOGUE = [
   '09:05. Los sistemas de SEK vuelven a funcionar.',
   'El SOC bloqueó los dominios maliciosos y alertó a todo el personal.',
   'Marco, el falso técnico, fue identificado por las cámaras: buscaba instalar un dispositivo en la red.',
+  'Pablo Videla, del Red Team, ya prepara un simulacro para la próxima semana: "Esta vez el atacante seré yo".',
   'La Directora Paz, CISO de SEK, te llama: "Hoy demostraste que la mejor defensa es una persona bien entrenada. Bienvenido/a al equipo."',
 ];
 

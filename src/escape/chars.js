@@ -32,6 +32,12 @@ export const LOOKS = {
     top: '#3a3f4c', topDark: '#272b35', topLight: '#525868', shirt: '#f5f7fa', pants: '#2b2f3a', pantsDark: '#1d2028',
     shoes: '#111111', eyes: '#2b1f27', tie: '#2c64d8', glasses: true, beard: '#8d929c',
   },
+  // Cameo: Pablo Videla, hacker profesional (Red Team de SEK)
+  pablo: {
+    hair: '#1f1713', hairDark: '#0e0a08', hairLight: '#3d2c22', skin: '#e2b48c', skinDark: '#c6906a',
+    top: '#232323', topDark: '#141414', topLight: '#3a3a3a', shirt: '#232323', pants: '#34405a', pantsDark: '#232b3d',
+    shoes: '#1a1a1a', eyes: '#2b1f27', long: true, beard: '#3a2a20', fullBeard: true, wavy: true,
+  },
   paz: {
     hair: '#e9ecf1', hairDark: '#b9bec8', hairLight: '#ffffff', skin: '#e3ae80', skinDark: '#c48b5f',
     top: '#1b1e26', topDark: '#101217', topLight: '#2f333e', shirt: '#00b8d4', pants: '#1b1e26', pantsDark: '#101217',
@@ -209,11 +215,35 @@ function drawChar(P, L, dir, frame) {
     else R(OUT, 22, cy + 6, 6, 1);
   }
   if (L.beard && dir === 'down') {
-    E(L.beard, 24, cy + 11, 9, 3);
-    R(L.skin, 21, cy + 11, 6, 1);
-    R('#b55e55', 23, cy + 11, 3, 1);
+    if (L.fullBeard) {
+      // barba completa: cubre mandíbula y mejillas bajas
+      E(L.beard, 24, cy + 12, 10, 3);
+      R(L.beard, 13, cy + 9, 3, 4);
+      R(L.beard, 32, cy + 9, 3, 4);
+      R(L.beard, 19, cy + 9, 10, 2); // bigote
+      R('#9c5a50', 22, cy + 11, 4, 1); // boca
+      R(L.hairLight, 20, cy + 13, 3, 1);
+    } else {
+      E(L.beard, 24, cy + 11, 9, 3);
+      R(L.skin, 21, cy + 11, 6, 1);
+      R('#b55e55', 23, cy + 11, 3, 1);
+    }
   } else if (L.beard && side) {
     E(L.beard, 29, cy + 11, 6, 3);
+    if (L.fullBeard) R(L.beard, 25, cy + 8, 3, 4);
+  }
+  if (L.wavy) {
+    // ondas del pelo: mechones irregulares a los costados y en la nuca
+    if (dir === 'down') {
+      for (const [x, y] of [[9, cy + 12], [36, cy + 12], [10, cy + 16], [35, cy + 16]]) R(L.hair, x, y, 3, 3);
+      R(L.hairLight, 14, cy - 3, 2, 2);
+      R(L.hairLight, 31, cy - 3, 2, 2);
+    } else if (dir === 'up') {
+      for (let k = 0; k < 5; k++) R(k % 2 ? L.hairDark : L.hair, 13 + k * 4, cy + 13, 4, 3 + (k % 2) * 2);
+    } else {
+      R(L.hair, 10, cy + 12, 4, 5);
+      R(L.hairDark, 12, cy + 16, 5, 3);
+    }
   }
   if (L.mustache && dir === 'down') R(L.hairDark, 20, cy + 10, 8, 2);
   if (L.cap) {

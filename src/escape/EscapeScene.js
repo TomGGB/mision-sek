@@ -746,6 +746,12 @@ export class EscapeScene extends Container {
     return this.say(S.camilaLine(this.f), { speaker: 'Camila' });
   }
 
+  async act_pablo() {
+    const lines = S.pabloLine(this.f, this.f.metPablo);
+    this.f.metPablo = true;
+    return this.say(lines, { speaker: 'Pablo Videla · Red Team' });
+  }
+
   async act_whiteboard() {
     this.f.clueBoard = true;
     await this.show(whiteboard());
