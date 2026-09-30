@@ -113,12 +113,16 @@ export const MAPS = {
       { tex: 'desk', x: 21, y: 9, w: 2, h: 1, act: 'backup', monitor: { id: 'backup', x: 21, y: 9, state: 'terminal' } },
       { tex: 'chair', x: 21, y: 10, w: 1, h: 1, solid: false },
       { tex: 'phone', x: 17, y: 12, w: 1, h: 1, act: 'phone' },
+      // Puesto de Pablo: silla detrás, escritorio y su laptop con stickers
+      { tex: 'chair', x: 19, y: 10, decor: true, z: 10, dy: -8 },
+      { tex: 'desk', x: 19, y: 11, w: 2, h: 1, act: 'pablo' },
+      { tex: 'laptopBack', x: 19, y: 11, decor: true, z: 12, dy: -14 },
       { tex: 'plant', x: 22, y: 13, w: 1, h: 1, act: 'plant' },
     ],
     npcs: [
       { id: 'camila', x: 14, y: 6, dir: 'left', act: 'camila' },
       // Cameo: Pablo Videla, hacker ético
-      { id: 'pablo', x: 19, y: 7, dir: 'down', act: 'pablo' },
+      { id: 'pablo', x: 19, y: 10, dir: 'down', act: 'pablo', seated: true },
     ],
   },
 

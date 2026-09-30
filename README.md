@@ -27,13 +27,13 @@ La estética sigue a [sek.io](https://sek.io): fondo casi negro `#0a0a0a`, tarje
 
 Cada error resta tiempo. Al final recibes un rango de S a C, un resumen de 10 lecciones y tu partida queda en los récords.
 
-**Estilo Zelda:** las misiones (principales y secundarias) se descubren al explorar y hablar; sus títulos no revelan la solución. Con **Tab / I** se abre la mochila y el diario de misiones; con **H**, una pista. Al conseguir un objeto, el agente lo levanta con fanfarria. En la sala de servidores, la consola del SIEM te lleva a **"La red por dentro"**, un minijuego de acción con corazones donde eliminas malware con tu antivirus y escaneas los nodos infectados.
+**Estilo Zelda:** las misiones (principales y secundarias) se descubren al explorar y hablar; sus títulos no revelan la solución. Con **Tab / I** se abre la mochila y el diario de misiones; con **H**, una pista. Al conseguir un objeto, el agente lo levanta con fanfarria. En la sala de servidores (donde Pablo Videla trabaja sentado en su puesto), la consola del SIEM te lleva a **"La red por dentro"**, un minijuego de acción con corazones: movimiento libre en 8 direcciones, tajo antivirus en arco, esquive con invulnerabilidad (Shift/K) y escaneo manteniendo E. Hay tres tipos de malware (gusano que persigue, troyano que embiste tras avisar y virus que dispara paquetes); al escanear un nodo llegan refuerzos y, con los 3 nodos, se abre el portal de salida.
 
 **Música dinámica:** el secuenciador de `src/music.js` agrega o quita capas (pad, bajo, arpegio, percusión, sirena, tensión) según el acto, la alarma, el minijuego y el tiempo restante; se atenúa en los diálogos. Cada personaje tiene su propia "voz" pixel.
 
 **Personajes:** la agente (tú), Luis (guardia), Marco (falso técnico), Camila (compañera), Joaquín (gerente), el deepfake de Carlos Méndez y la Directora Paz (epílogo).
 
-**Controles:** WASD o flechas para moverte (Shift para correr) · E o Espacio para interactuar · Tab/I mochila y misiones · H pista · Esc pausa. En pantallas táctiles aparece un control en pantalla.
+**Controles:** WASD o flechas para moverte, también en diagonal (Shift para correr) · E o Espacio para interactuar · Tab/I mochila y misiones · H pista · Esc pausa. En pantallas táctiles aparece un control en pantalla.
 
 **Guardado automático:** la partida se guarda al cambiar de sala, completar misiones, conseguir objetos, cada 20 segundos y al cerrar o recargar la página. La portada muestra **Continuar** si hay una partida guardada.
 
@@ -59,3 +59,4 @@ npm run build    # versión estática en dist/
 | `chars.js` | Personajes chibi 48×48 con 4 direcciones y 3 cuadros de caminata |
 | `art.js`, `art2.js`, `pixel.js` | Pixel art procedural y animaciones |
 | `ui.js` | Ventanas, diálogos y menús estilo RPG Maker |
+| `dungeon.js` | Minijuego de acción "La red por dentro" |

@@ -269,6 +269,20 @@ const PROPS = {
     P('#0f3d27', 20, 23, 8, 13);
     P('#64ff7c', 21, 25, 6, 2);
   }],
+  laptopBack: [48, 48, (P) => {
+    // laptop vista desde atrás (la pantalla mira a Pablo): tapa oscura con stickers
+    P(OUT, 8, 10, 32, 24);
+    P('#1b1b1b', 9, 11, 30, 22);
+    P('#2a2a2a', 9, 11, 30, 3);
+    P('#00e77c', 20, 18, 8, 6); // sticker SEK
+    P('#0a0a0a', 22, 20, 4, 2);
+    P('#ff5cc8', 12, 14, 5, 5); // sticker rosado
+    P('#ffd23d', 31, 25, 5, 4); // sticker amarillo
+    P('#9ec9ff', 12, 26, 6, 3);
+    P('rgba(0,231,124,0.25)', 6, 32, 36, 4); // brillo de la pantalla en la mesa
+    P(OUT, 6, 33, 36, 4);
+    P('#3a3a3a', 7, 33, 34, 3);
+  }],
   wallDoor: [48, 96, (P) => {
     P('#23202a', 0, 0, 48, 96);
     P('#5a6170', 2, 4, 44, 92);

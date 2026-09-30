@@ -220,7 +220,7 @@ export class EscapeScene extends Container {
       if (p.hideIf && f[p.hideIf]) continue;
       if (p.decor) {
         // objeto pequeño sobre un mueble (sin celda propia)
-        const d = new Sprite(propTex2(p.tex));
+        const d = new Sprite(hasProp2(p.tex) ? propTex2(p.tex) : propTex(p.tex));
         d.position.set(p.x * T, p.y * T + (p.dy ?? 0));
         d.zIndex = p.z * T;
         this.ents.addChild(d);
@@ -379,7 +379,9 @@ export class EscapeScene extends Container {
   }
 
   placeNpc(n, fx, fy) {
-    n.sprite.position.set(fx * T + 24, fy * T + 46);
+    // los NPC sentados quedan más abajo, con las piernas ocultas tras el escritorio
+    n.sprite.position.set(fx * T + 24, fy * T + 46 + (n.seated ? 14 : 0));
+    n.shadow.visible = !n.seated;
     n.shadow.position.set(fx * T + 24, fy * T + 44);
     n.sprite.zIndex = fy * T + T;
     n.shadow.zIndex = n.sprite.zIndex - 0.5;
@@ -1614,7 +1616,7 @@ export class EscapeScene extends Container {
     for (const n of this.npcs) {
       if (n.walking) continue;
       n.t += dt;
-      n.sprite.y = n.y * T + 46 - (Math.sin(n.t * 3) > 0.6 ? 1 : 0);
+      n.sprite.y = n.y * T + 46 + (n.seated ? 14 : 0) - (n.seated ? (Math.floor(n.t * 7) % 2) : Math.sin(n.t * 3) > 0.6 ? 1 : 0); // sentado: teclea
       if (n.id === 'camila' && !n.talking && n.t > 2.5) {
         n.t = 0;
         n.dir = n.dir === 'left' ? 'down' : 'left';
@@ -1653,34 +1655,57 @@ export class EscapeScene extends Container {
     music.duck(top.some((n) => n === 'DialogBox' || n === 'Closeup' || n === 'InventoryMenu') || this.mode === 'pause');
   }
 
-  /** Intenta avanzar una casilla en la dirección d. Devuelve true si empezó a moverse. */
-  tryStep(d) {
-    const p = this.p;
-    const [dx, dy] = DIRS[d];
-    const nx = p.x + dx;
-    const ny = p.y + dy;
-    if (this.grid[ny]?.[nx] === 'X') {
-      const exit = this.map.exits.find((ex) => ex.x === nx && ex.y === ny);
-      if (exit?.req === 'act1' && !(this.f.intruder && this.f.usb)) {
-        this.held = [];
-        this.face(d, 1);
-        this.say(this.f.intruder ? 'Luis: "¡Espera! Antes revisa bien la sala de espera: vi a alguien dejar algo junto al sofá."' : 'Luis: "¡Espera! Antes ayúdame con ese visitante, por favor."');
-        return false;
-      }
-    }
-    if (!this.walkable(nx, ny)) return false;
-    p.dir = d;
-    p.fromX = p.x;
-    p.fromY = p.y;
-    p.x = nx;
-    p.y = ny;
-    p.moving = true;
+  /** ¿Se bloquea la salida de recepción? (hay que resolver el Acto I primero) */
+  blockedExit(nx, ny, face) {
+    if (this.grid[ny]?.[nx] !== 'X') return false;
+    const exit = this.map.exits.find((ex) => ex.x === nx && ex.y === ny);
+    if (exit?.req !== 'act1' || (this.f.intruder && this.f.usb)) return false;
+    this.held = [];
+    this.face(face, 1);
+    this.say(this.f.intruder ? 'Luis: "¡Espera! Antes revisa bien la sala de espera: vi a alguien dejar algo junto al sofá."' : 'Luis: "¡Espera! Antes ayúdame con ese visitante, por favor."');
     return true;
   }
 
   /**
-   * Movimiento por casillas pero continuo: si mantienes la tecla, el agente encadena
-   * casillas sin detenerse (y puede doblar en la siguiente). Un toque corto solo gira.
+   * Intenta avanzar según las teclas presionadas (4 u 8 direcciones).
+   * En diagonal no se atraviesan esquinas; si la diagonal está bloqueada, se desliza por la pared.
+   */
+  tryStep() {
+    const p = this.p;
+    const h = this.held;
+    const vert = [...h].reverse().find((d) => d === 'up' || d === 'down');
+    const horz = [...h].reverse().find((d) => d === 'left' || d === 'right');
+    const last = h[h.length - 1];
+    const dx = horz === 'left' ? -1 : horz === 'right' ? 1 : 0;
+    const dy = vert === 'up' ? -1 : vert === 'down' ? 1 : 0;
+    const options = [];
+    if (dx && dy) {
+      if (this.walkable(p.x + dx, p.y) && this.walkable(p.x, p.y + dy)) options.push([dx, dy]);
+      // deslizarse: primero el eje de la última tecla presionada
+      if (last === horz) options.push([dx, 0], [0, dy]);
+      else options.push([0, dy], [dx, 0]);
+    } else if (dx || dy) options.push([dx, dy]);
+    for (const [ox, oy] of options) {
+      const nx = p.x + ox;
+      const ny = p.y + oy;
+      const faceDir = oy && !ox ? vert : ox && !oy ? horz : last;
+      if (this.blockedExit(nx, ny, faceDir)) return false;
+      if (!this.walkable(nx, ny)) continue;
+      p.dir = faceDir;
+      p.fromX = p.x;
+      p.fromY = p.y;
+      p.x = nx;
+      p.y = ny;
+      p.diag = !!(ox && oy);
+      p.moving = true;
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Movimiento por casillas pero continuo: si mantienes las teclas, el agente encadena
+   * casillas sin detenerse, dobla y se mueve en diagonal. Un toque corto solo gira.
    */
   move(dt) {
     const p = this.p;
@@ -1689,7 +1714,7 @@ export class EscapeScene extends Container {
     if (p.turnDelay > 0) p.turnDelay -= dt;
 
     if (p.moving) {
-      p.t += dt * speed;
+      p.t += (dt * speed) / (p.diag ? Math.SQRT2 : 1); // misma velocidad real en diagonal
       if (p.t >= 1) {
         const extra = p.t - 1;
         p.moving = false;
@@ -1703,8 +1728,7 @@ export class EscapeScene extends Container {
             return this.travel(exit);
           }
         }
-        const d = this.held[this.held.length - 1];
-        if (d && this.tryStep(d)) p.t = Math.min(extra, 0.5); // sigue caminando sin pausa
+        if (this.held.length && this.tryStep()) p.t = Math.min(extra, 0.5); // sigue sin pausa
         else {
           this.place(p.x, p.y);
           this.face(p.dir, 1);
@@ -1721,13 +1745,13 @@ export class EscapeScene extends Container {
       if (p.sprite.texture !== p.frames[p.dir][1]) this.face(p.dir, 1);
       return;
     }
-    if (d !== p.dir) {
+    if (d !== p.dir && this.held.length === 1) {
       // girar primero; si la tecla sigue presionada, empieza a caminar
       this.face(d, 1);
       p.turnDelay = TURN_DELAY;
       return;
     }
     if (p.turnDelay > 0) return;
-    if (!this.tryStep(d)) this.face(d, 1);
+    if (!this.tryStep()) this.face(d, 1);
   }
 }
