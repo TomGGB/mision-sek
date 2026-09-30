@@ -172,21 +172,52 @@ const PROPS = {
     P.ell('#d11f3a', 24, 32, 4, 4);
   }],
   coatRack: [48, 96, (P) => {
-    P('rgba(0,0,0,0.2)', 10, 88, 28, 7);
-    P(OUT, 22, 10, 5, 82);
-    P('#5a3e28', 23, 10, 3, 82);
-    P(OUT, 12, 88, 25, 5);
-    P('#5a3e28', 13, 89, 23, 3);
-    // chaqueta de Pedro
-    P(OUT, 11, 16, 26, 44);
-    P('#3c6e47', 12, 17, 24, 42);
-    P('#4f8a5b', 12, 17, 24, 4);
-    P('#2d5436', 23, 21, 2, 38);
-    P('#2d5436', 14, 44, 8, 6);
-    P('#1b1e26', 16, 42, 5, 8); // teléfono asomando
-    P('#9ec9ff', 17, 43, 3, 4);
-    P(OUT, 18, 8, 12, 6);
-    P('#8e95a3', 19, 9, 10, 4);
+    // perchero de pie: base de trípode, poste, perilla y ganchos curvos
+    P('rgba(0,0,0,0.22)', 8, 90, 32, 6);
+    P(OUT, 10, 88, 28, 4);
+    P('#2b2f36', 11, 89, 26, 2);
+    P(OUT, 12, 91, 4, 3);
+    P(OUT, 32, 91, 4, 3);
+    P(OUT, 22, 91, 4, 3);
+    P(OUT, 22, 10, 5, 80);
+    P('#3a3f47', 23, 10, 3, 80);
+    P('#50565f', 23, 10, 1, 80);
+    P.ell('#50565f', 24, 8, 3, 3, OUT);
+    for (const s of [-1, 1]) {
+      // ganchos: suben en curva hacia afuera
+      P(OUT, 24 + s * 3 - (s < 0 ? 5 : 0), 13, 6, 3);
+      P('#50565f', 24 + s * 3 - (s < 0 ? 4 : 0), 14, 4, 1);
+      P(OUT, 24 + s * 8 - 1, 8, 3, 7);
+      P('#50565f', 24 + s * 8, 9, 1, 5);
+    }
+    // chaqueta verde de Pedro colgando del gancho derecho
+    P(OUT, 25, 14, 18, 40);
+    P('#3c6e47', 26, 15, 16, 38);
+    P('#4f8a5b', 26, 15, 16, 3);
+    P('#2d5436', 33, 18, 2, 35); // cierre
+    P('#2d5436', 26, 30, 4, 18); // manga
+    P('#4f8a5b', 38, 20, 3, 30);
+    P('#2d5436', 36, 40, 5, 3); // bolsillo
+    P('#244531', 27, 51, 14, 2);
+    // bufanda gris en el gancho izquierdo
+    P(OUT, 12, 12, 9, 30);
+    P('#8e95a3', 13, 13, 7, 28);
+    P('#b0b6c0', 13, 13, 2, 28);
+    for (let y = 36; y < 41; y += 2) P('#5f6571', 13, y, 7, 1);
+    P('#c9ced6', 14, 41, 1, 3);
+    P('#c9ced6', 17, 41, 1, 3);
+  }],
+  /** Teléfono de Pedro boca arriba, con la pantalla encendida (sobre un mueble). */
+  pedroPhone: [48, 48, (P) => {
+    P('rgba(0,0,0,0.3)', 15, 36, 20, 4);
+    P(OUT, 16, 16, 16, 22);
+    P('#262a33', 17, 17, 14, 20);
+    P('#3a78d8', 18, 19, 12, 15);
+    P('#9ec9ff', 19, 21, 10, 2);
+    P('#ffffff', 21, 25, 6, 1);
+    P('#ffffff', 22, 28, 4, 1);
+    P('#64ff7c', 19, 31, 3, 2); // notificación
+    P('#5d6270', 22, 35, 4, 1);
   }],
   execChair: [48, 48, (P) => {
     P('rgba(0,0,0,0.18)', 10, 40, 28, 6);

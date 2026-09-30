@@ -46,7 +46,8 @@ export const MAPS = {
       { tex: 'sofaR', x: 1, y: 9, w: 1, h: 3, act: 'sofa' },
       { tex: 'lowTable', x: 3, y: 10, w: 2, h: 1, act: 'magazines' },
       { tex: 'armchairL', x: 5, y: 10, w: 1, h: 1, act: 'armchair' },
-      { tex: 'usb', x: 1, y: 12, w: 1, h: 1, act: 'usb', sparkle: true, hideIf: 'usbTaken' },
+      // el pendrive quedó en el suelo, entre los dos sofás
+      { tex: 'usb', x: 2, y: 9, w: 1, h: 1, act: 'usb', sparkle: true, hideIf: 'usbTaken' },
       { tex: 'cooler', x: 6, y: 8, w: 1, h: 1, act: 'cooler', anim: 'bubbles' },
       // Logo de SEK en el piso, entre la entrada y el mesón
       { rug: 'logo', x: 9, y: 8, w: 6, h: 4 },
@@ -99,7 +100,9 @@ export const MAPS = {
       // Archivadores y cocinita junto al muro
       { tex: 'plant', x: 1, y: 3, w: 1, h: 1, act: 'plant' },
       { tex: 'cabinet', x: 4, y: 3, w: 1, h: 1, act: 'cabinet' },
-      { tex: 'cabinet', x: 5, y: 3, w: 1, h: 1, act: 'cabinet' },
+      { tex: 'cabinet', x: 5, y: 3, w: 1, h: 1, act: 'phoneSpot' },
+      // Pedro dejó su teléfono sobre el archivador
+      { tex: 'pedroPhone', x: 5, y: 3, decor: true, z: 4.2, dy: -46, sparkle: true, hideIf: 'hasPhone' },
       { tex: 'coffee', x: 13, y: 3, w: 1, h: 1, act: 'coffee' },
       { tex: 'cooler', x: 14, y: 3, w: 1, h: 1, act: 'cooler', anim: 'bubbles' },
       // Rincón de descanso junto al ventanal
@@ -132,7 +135,7 @@ export const MAPS = {
       { tex: 'stickyNote', x: 13, y: 10, decor: true, z: 11, hideIf: 'noteDone' },
       { tex: 'chairBack', x: 10, y: 11, w: 1, h: 1, solid: false },
       { tex: 'chairBack', x: 12, y: 11, w: 1, h: 1, solid: false },
-      // Junto a la entrada: impresora, trituradora y el perchero con la chaqueta de Pedro
+      // Junto a la entrada: impresora, trituradora y el perchero (con la chaqueta de Pedro)
       { tex: 'printer', x: 15, y: 9, w: 1, h: 1, act: 'printer', anim: 'printerLed' },
       { tex: 'shredder', x: 15, y: 11, w: 1, h: 1, act: 'shredder' },
       { tex: 'coatRack', x: 14, y: 13, w: 1, h: 1, act: 'coat' },

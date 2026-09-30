@@ -111,8 +111,8 @@ export const USB_CHOICES = ['Plug it into the reception PC to see whose it is', 
 // ─────────────── Act II: Office ───────────────
 export function camilaLine(f) {
   if (!f.sawRansom) return ['Help! I was reading the minutes and my screen turned red with a skull...', 'Check my computer, there is a message on it.'];
-  if (!f.pinOk) return ['Pedro texted me: "Use my PC to investigate, my phone is in my jacket." Then he ran off to a meeting.', 'His PC has a PIN... he always says he uses "a date he never forgets".'];
-  if (!f.mfaOk) return ['His computer also asks for a code from his phone. The coat rack is by the entrance.'];
+  if (!f.pinOk) return ['Pedro texted me: "Use my PC to investigate, I left my phone on the filing cabinet." Then he ran off to a meeting.', 'His PC has a PIN... he always says he uses "a date he never forgets".'];
+  if (!f.mfaOk) return ['His computer also asks for a code from his phone. The filing cabinets are next to the whiteboard.'];
   if (!f.phishReport) return ['Did you find the email? I get fake "package on hold" notices too...'];
   if (!f.doorOpen) return ['We need to get into the server room. The IT card... I saw it between some boxes on the big table.'];
   if (!f.contain) return ['The network cables from every PC go to the switch in the server room.', 'Oh, and Joaquín from Management said his laptop was acting "super weird".'];

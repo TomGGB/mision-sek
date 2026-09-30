@@ -235,6 +235,7 @@ export class EscapeScene extends Container {
     this.cells = new Map();
     this.monitors = {};
     this.alarmGlows = [];
+    this.hideables = {};
     this.plants = [];
     this.steamers = [];
     this.npcs = [];
@@ -303,6 +304,9 @@ export class EscapeScene extends Container {
         d.position.set(p.x * T, p.y * T + (p.dy ?? 0));
         d.zIndex = p.z * T;
         this.ents.addChild(d);
+        const hide = (sp) => p.hideIf && (this.hideables[p.hideIf] ??= []).push(sp);
+        hide(d);
+        if (p.sparkle) hide(this.addAnim(sparkleFrames(), d.x, d.y - 6, d.zIndex + 0.2, 0.12));
         if (p.ring && !f.vishingDone) {
           this.ringer = { sprite: d, x: d.x, note: ptxt('♪', { size: 34, color: SEK.green, anchor: 0.5, x: d.x + 24, y: d.y + 4 }) };
           this.ringer.note.zIndex = 99998;
@@ -339,8 +343,10 @@ export class EscapeScene extends Container {
         printerLed: printerLedFrames,
         cctv: cctvFrames,
       }[p.anim];
-      if (anim) this.addAnim(anim(), x, y, s.zIndex + 0.1, p.anim === 'bubbles' ? 0.08 : 0.06);
-      if (p.sparkle) this.addAnim(sparkleFrames(), x, y - 8, s.zIndex + 0.2, 0.12);
+      const hide = (sp) => p.hideIf && (this.hideables[p.hideIf] ??= []).push(sp);
+      hide(s);
+      if (anim) hide(this.addAnim(anim(), x, y, s.zIndex + 0.1, p.anim === 'bubbles' ? 0.08 : 0.06));
+      if (p.sparkle) hide(this.addAnim(sparkleFrames(), x, y - 8, s.zIndex + 0.2, 0.12));
       if (p.monitor) {
         const m = new AnimatedSprite(monitorFrames('off'));
         m.position.set(p.monitor.x * T, p.monitor.y * T - 24);
@@ -616,6 +622,7 @@ export class EscapeScene extends Container {
     if (tgt.exit) return tgt.exit.label ?? null;
     if (tgt.npc) return NAMES[tgt.npc.id] ?? null;
     const act = this.cells.get(`${tgt.x},${tgt.y}`)?.act;
+    if (act === 'phoneSpot') return this.f.hasPhone ? NAMES.cabinet : L('Teléfono de Pedro', "Pedro's phone");
     return NAMES[act] ?? null;
   }
 
@@ -1183,7 +1190,7 @@ export class EscapeScene extends Container {
       return this.say(L('Botarlo no basta: otra persona podría encontrarlo y conectarlo. TI debe analizarlo de forma segura.', 'Throwing it away isn\'t enough: someone else could find it and plug it in. IT must analyze it safely.'));
     }
     this.f.usbTaken = true;
-    this.hideProp('usb');
+    this.vanish('usbTaken');
     await this.addItem('usb');
     return this.say(L('Lo guardas sin conectarlo. Se lo entregaré a Luis para que TI lo analice.', 'You pocket it without plugging it in. I\'ll give it to Luis so IT can analyze it.'));
   }
@@ -1245,7 +1252,7 @@ export class EscapeScene extends Container {
       return this.say(S.STICKY.wrong);
     }
     f.noteDone = true;
-    this.hideProp('stickyNote');
+    this.vanish('noteDone');
     await this.say(S.STICKY.good);
     this.bonus('note');
     this.resolveSide('note', true);
@@ -1265,7 +1272,7 @@ export class EscapeScene extends Container {
       return this.say(S.ROGUE.wrongWipe);
     }
     f.rogueDone = true;
-    this.hideProp('rogue');
+    this.vanish('rogueDone');
     await this.say(S.ROGUE.good);
     this.bonus('rogue');
     this.resolveSide('rogue', true);
@@ -1287,9 +1294,14 @@ export class EscapeScene extends Container {
     this.resolveSide('smish', true);
   }
 
-  hideProp(act) {
-    for (const [k, c] of this.cells) if (c.act === act) this.cells.delete(k);
-    this.loadMap(this.mapId, { x: this.p.x, y: this.p.y, dir: this.p.dir });
+  /** Hace desaparecer en vivo lo que se recogió (sprites y su casilla), sin recargar la sala. */
+  vanish(flag) {
+    for (const [k, c] of this.cells) if (c.prop?.hideIf === flag) this.cells.delete(k);
+    for (const sp of this.hideables?.[flag] ?? []) {
+      if (sp.destroyed) continue;
+      tween(sp, { alpha: 0, y: sp.y - 16 }, { dur: 380 }).then(() => !sp.destroyed && sp.destroy());
+    }
+    if (this.hideables) this.hideables[flag] = [];
   }
 
   // ─────────────── Acto II: Oficina ───────────────
@@ -1349,10 +1361,15 @@ export class EscapeScene extends Container {
   }
 
   async act_coat() {
-    if (this.f.hasPhone) return this.say(L('La chaqueta verde de Pedro.', 'Pedro\'s green jacket.'));
+    return this.say(L('El perchero de la oficina, con la chaqueta verde de Pedro y una bufanda. Los bolsillos están vacíos.', "The office coat rack, with Pedro's green jacket and a scarf. The pockets are empty."));
+  }
+
+  async act_phoneSpot() {
+    if (this.f.hasPhone) return this.say(S.FLAVOR.cabinet);
     this.f.hasPhone = true;
+    this.vanish('hasPhone');
     await this.addItem('phone');
-    return this.say(L(['En el bolsillo de la chaqueta de Pedro está su teléfono.', 'Pedro autorizó por mensaje usarlo para investigar. (Un teléfono sin bloqueo en una chaqueta... otro riesgo físico.)'], ['Pedro\'s phone is in his jacket pocket.', 'Pedro texted permission to use it for the investigation. (An unlocked phone in a jacket... another physical risk.)']));
+    return this.say(L(['Sobre el archivador está el teléfono de Pedro, con la pantalla encendida.', 'Pedro autorizó por mensaje usarlo para investigar. (Un teléfono sin bloqueo a la vista de todos... otro riesgo físico.)'], ["Pedro's phone is on the filing cabinet, screen on.", 'Pedro texted permission to use it for the investigation. (An unlocked phone in plain sight... another physical risk.)']));
   }
 
   async act_boxes() {
