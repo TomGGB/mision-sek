@@ -33,7 +33,7 @@ Cada error resta tiempo. Al final recibes un rango de S a C, un resumen de 10 le
 
 **Personajes:** la agente (tú), Luis (guardia), Marco (falso técnico), Camila (compañera), Joaquín (gerente), el deepfake de Carlos Méndez y la Directora Paz (epílogo).
 
-**Controles:** WASD o flechas para moverte, también en diagonal (Shift para correr) · E o Espacio para interactuar · Tab/I mochila y misiones · H pista · Esc pausa.
+**Controles:** WASD o flechas para moverte libremente (sin casillas), también en diagonal (Shift para correr) · E o Espacio para interactuar · Tab/I mochila y misiones · H pista · Esc pausa.
 - **Control (gamepad):** stick o cruceta para moverte, A interactuar, B volver, X escanear, Y pista, LB/RB correr o esquivar, Select mochila y Start pausa.
 - **Celular y tablet:** joystick flotante de 8 direcciones y botones grandes; aviso para girar el teléfono y pantalla completa horizontal en Android.
 

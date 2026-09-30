@@ -26,9 +26,13 @@ import { ArrivalCutscene, OutbreakCutscene, VictoryCutscene } from './cutscenes.
 const OX = (W - RW * T) / 2; // centra la sala en pantalla
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const KEYMAP = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
-const WALK_SPEED = 6.2; // casillas por segundo
-const RUN_SPEED = 9.5;
-const TURN_DELAY = 0.07; // un toque corto solo gira al personaje
+const WALK_SPEED = 4.8; // casillas por segundo (movimiento libre)
+const RUN_SPEED = 7.4;
+const ACCEL = 0.055; // segundos para alcanzar la velocidad (suavizado)
+const DECEL = 0.04;
+const FOOT_W = 11; // media anchura de la caja de colisión de los pies (px)
+const FOOT_H = 12; // alto de la caja de los pies (px)
+const CORNER = 16; // cuánto ayuda a rodear esquinas (px)
 const WALK = [0, 1, 2, 1]; // ciclo de caminata estilo RPG Maker
 const GLOW = { locked: 0xffc83d, ransom: 0xff3b5c, unlocked: 0xd4d4d4, on: 0x2bff88, terminal: 0x2bff88, siem: 0xff3b5c, off: 0 };
 const ITEMS = {
@@ -340,7 +344,7 @@ export class EscapeScene extends Container {
 
     // Jugador
     const frames = charFrames('agent');
-    this.p = { x: at.x, y: at.y, dir: at.dir, moving: false, t: 0, fromX: at.x, fromY: at.y, steps: 0, frames };
+    this.p = { x: at.x, y: at.y, px: 0, py: 0, vx: 0, vy: 0, dir: at.dir, moving: false, walk: 0, stride: 0, frames };
     this.p.shadow = new Graphics().ellipse(0, 0, 14, 5).fill({ color: 0x000000, alpha: 0.28 });
     this.p.sprite = new Sprite(frames[at.dir][1]);
     this.p.sprite.anchor.set(0.5, 1);
@@ -431,13 +435,26 @@ export class EscapeScene extends Container {
     this.doorLed?.clear().roundRect(0, 0, 8, 12, 2).fill(0x1b1e26).rect(2, 3, 4, 3).fill(this.f.doorOpen ? 0x2bff88 : 0xff3b5c);
   }
 
+  /** Ubica al agente en una casilla (coordenadas de casilla). */
   place(fx, fy) {
-    const x = Math.round(fx * T + T / 2);
-    const y = Math.round(fy * T + T - 2);
-    this.p.sprite.position.set(x, y);
-    this.p.shadow.position.set(x, y - 2);
-    this.p.sprite.zIndex = fy * T + T;
-    this.p.shadow.zIndex = this.p.sprite.zIndex - 0.5;
+    const p = this.p;
+    p.px = fx * T + T / 2;
+    p.py = fy * T + T - 2;
+    p.x = Math.round(fx);
+    p.y = Math.round(fy);
+    p.vx = 0;
+    p.vy = 0;
+    this.drawPlayer();
+  }
+
+  drawPlayer() {
+    const p = this.p;
+    const x = Math.round(p.px);
+    const y = Math.round(p.py);
+    p.sprite.position.set(x, y);
+    p.shadow.position.set(x, y - 2);
+    p.sprite.zIndex = p.py + 2;
+    p.shadow.zIndex = p.sprite.zIndex - 0.5;
   }
 
   face(dir, frame = 1) {
@@ -466,13 +483,21 @@ export class EscapeScene extends Container {
     m.state = state;
   }
 
+  /** Lo que hay justo frente al agente (sondea delante de sus pies). */
   frontTarget() {
-    const [dx, dy] = DIRS[this.p.dir];
-    const x = this.p.x + dx;
-    const y = this.p.y + dy;
-    if (this.grid[y]?.[x] === 'D') return this.f.doorOpen ? null : { x, y };
-    const c = this.cells.get(`${x},${y}`);
-    return c?.act ? { x, y, prop: c.prop, npc: c.npc } : null;
+    const p = this.p;
+    const [dx, dy] = DIRS[p.dir];
+    const cx = p.px;
+    const cy = p.py - 10;
+    for (const reach of [0.6, 0.95]) {
+      const x = Math.floor((cx + dx * reach * T) / T);
+      const y = Math.floor((cy + dy * reach * T) / T);
+      if (x === p.x && y === p.y) continue;
+      if (this.grid[y]?.[x] === 'D') return this.f.doorOpen ? null : { x, y };
+      const c = this.cells.get(`${x},${y}`);
+      if (c?.act) return { x, y, prop: c.prop, npc: c.npc };
+    }
+    return null;
   }
 
   /** Cambio de sala con fundido a negro. */
@@ -935,7 +960,8 @@ export class EscapeScene extends Container {
       [[18, 4], [18, 5], [17, 5], [17, 6], [17, 7], ...tail],
       [[17, 3], [16, 3], [16, 4], [16, 5], [16, 6], ...tail],
     ];
-    const free = routes.find((r) => !r.some(([x, y]) => x === this.p.x && y === this.p.y));
+    const occ = this.footTiles(this.p.px, this.p.py);
+    const free = routes.find((r) => !r.some(([x, y]) => occ.some(([a, b]) => a === x && b === y)));
     if (free) await this.walkNpc(m, free);
     this.removeNpc(m);
     this.mode = 'explore';
@@ -1681,103 +1707,117 @@ export class EscapeScene extends Container {
     music.duck(top.some((n) => n === 'DialogBox' || n === 'Closeup' || n === 'InventoryMenu') || this.mode === 'pause');
   }
 
-  /** ¿Se bloquea la salida de recepción? (hay que resolver el Acto I primero) */
-  blockedExit(nx, ny, face) {
-    if (this.grid[ny]?.[nx] !== 'X') return false;
-    const exit = this.map.exits.find((ex) => ex.x === nx && ex.y === ny);
-    if (exit?.req !== 'act1' || (this.f.intruder && this.f.usb)) return false;
+  /** ¿La salida de recepción sigue bloqueada? (hay que resolver el Acto I primero) */
+  exitLocked(x, y) {
+    if (this.grid[y]?.[x] !== 'X') return false;
+    const exit = this.map.exits.find((ex) => ex.x === x && ex.y === y);
+    return exit?.req === 'act1' && !(this.f.intruder && this.f.usb);
+  }
+
+  warnExit() {
     this.held = [];
-    this.face(face, 1);
+    this.p.vx = 0;
+    this.p.vy = 0;
+    this.face('down', 1);
     this.say(this.f.intruder ? L('Luis: "¡Espera! Antes revisa bien la sala de espera: vi a alguien dejar algo junto al sofá."', 'Luis: "Wait! First check the waiting room: I saw someone leave something by the sofa."') : L('Luis: "¡Espera! Antes ayúdame con ese visitante, por favor."', 'Luis: "Wait! First help me with that visitor, please."'));
+  }
+
+  /** Casillas que toca la caja de colisión de los pies con los pies en (px, py). */
+  footTiles(px, py) {
+    const out = [];
+    const x0 = Math.floor((px - FOOT_W) / T);
+    const x1 = Math.floor((px + FOOT_W) / T);
+    const y0 = Math.floor((py - FOOT_H) / T);
+    const y1 = Math.floor((py - 1) / T);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out.push([x, y]);
+    return out;
+  }
+
+  canStand(px, py) {
+    for (const [x, y] of this.footTiles(px, py)) {
+      if (!this.walkable(x, y)) return false;
+      if (this.exitLocked(x, y)) {
+        this.bumpExit = true;
+        return false;
+      }
+    }
     return true;
   }
 
-  /**
-   * Intenta avanzar según las teclas presionadas (4 u 8 direcciones).
-   * En diagonal no se atraviesan esquinas; si la diagonal está bloqueada, se desliza por la pared.
-   */
-  tryStep() {
+  /** Avanza en un eje; si choca contra una esquina, la rodea deslizándose (como en Zelda). */
+  slideAxis(dx, dy) {
+    const p = this.p;
+    if (!dx && !dy) return;
+    if (this.canStand(p.px + dx, p.py + dy)) {
+      p.px += dx;
+      p.py += dy;
+      return;
+    }
+    const step = Math.abs(dx || dy);
+    for (let off = 2; off <= CORNER; off += 2) {
+      for (const s of [1, -1]) {
+        const ox = dy ? s * off : 0;
+        const oy = dx ? s * off : 0;
+        if (this.canStand(p.px + ox, p.py + oy) && this.canStand(p.px + ox + dx, p.py + oy + dy)) {
+          const m = Math.min(step, off);
+          p.px += Math.sign(ox) * m;
+          p.py += Math.sign(oy) * m;
+          return;
+        }
+      }
+    }
+  }
+
+  /** Movimiento libre en 8 direcciones con aceleración suave y colisión contra la sala. */
+  move(dt) {
     const p = this.p;
     const h = this.held;
     const vert = [...h].reverse().find((d) => d === 'up' || d === 'down');
     const horz = [...h].reverse().find((d) => d === 'left' || d === 'right');
-    const last = h[h.length - 1];
-    const dx = horz === 'left' ? -1 : horz === 'right' ? 1 : 0;
-    const dy = vert === 'up' ? -1 : vert === 'down' ? 1 : 0;
-    const options = [];
-    if (dx && dy) {
-      if (this.walkable(p.x + dx, p.y) && this.walkable(p.x, p.y + dy)) options.push([dx, dy]);
-      // deslizarse: primero el eje de la última tecla presionada
-      if (last === horz) options.push([dx, 0], [0, dy]);
-      else options.push([0, dy], [dx, 0]);
-    } else if (dx || dy) options.push([dx, dy]);
-    for (const [ox, oy] of options) {
-      const nx = p.x + ox;
-      const ny = p.y + oy;
-      const faceDir = oy && !ox ? vert : ox && !oy ? horz : last;
-      if (this.blockedExit(nx, ny, faceDir)) return false;
-      if (!this.walkable(nx, ny)) continue;
-      p.dir = faceDir;
-      p.fromX = p.x;
-      p.fromY = p.y;
-      p.x = nx;
-      p.y = ny;
-      p.diag = !!(ox && oy);
-      p.moving = true;
-      return true;
-    }
-    return false;
-  }
-
-  /**
-   * Movimiento por casillas pero continuo: si mantienes las teclas, el agente encadena
-   * casillas sin detenerse, dobla y se mueve en diagonal. Un toque corto solo gira.
-   */
-  move(dt) {
-    const p = this.p;
+    const ix = horz === 'left' ? -1 : horz === 'right' ? 1 : 0;
+    const iy = vert === 'up' ? -1 : vert === 'down' ? 1 : 0;
     const running = settings.run === 1 ? !this.shiftHeld : this.shiftHeld;
-    const speed = running ? RUN_SPEED : WALK_SPEED;
-    if (p.turnDelay > 0) p.turnDelay -= dt;
+    const max = (running ? RUN_SPEED : WALK_SPEED) * T;
+    const len = Math.hypot(ix, iy) || 1;
+    const k = 1 - Math.exp(-dt / (ix || iy ? ACCEL : DECEL));
+    p.vx += ((ix / len) * max - p.vx) * k;
+    p.vy += ((iy / len) * max - p.vy) * k;
+    if (!ix && Math.abs(p.vx) < 4) p.vx = 0;
+    if (!iy && Math.abs(p.vy) < 4) p.vy = 0;
 
+    // dirección del sprite: se mantiene mientras siga siendo parte de la diagonal
+    if (ix || iy) {
+      const cand = [horz, vert].filter(Boolean);
+      if (!cand.includes(p.dir)) p.dir = cand.includes(h[h.length - 1]) ? h[h.length - 1] : cand[0];
+    }
+
+    this.bumpExit = false;
+    const ox = p.px;
+    const oy = p.py;
+    const n = Math.max(1, Math.ceil((Math.hypot(p.vx, p.vy) * dt) / 6)); // sub-pasos
+    for (let i = 0; i < n; i++) {
+      this.slideAxis((p.vx * dt) / n, 0);
+      this.slideAxis(0, (p.vy * dt) / n);
+    }
+    const moved = Math.hypot(p.px - ox, p.py - oy);
+    p.moving = moved > dt * 25;
+    p.x = Math.floor(p.px / T);
+    p.y = Math.floor((p.py - 6) / T);
+
+    // animación de caminata según la distancia recorrida (y pasos con sonido)
     if (p.moving) {
-      p.t += (dt * speed) / (p.diag ? Math.SQRT2 : 1); // misma velocidad real en diagonal
-      if (p.t >= 1) {
-        const extra = p.t - 1;
-        p.moving = false;
-        p.t = 0;
-        p.steps++;
-        sfx.step();
-        if (this.grid[p.y][p.x] === 'X') {
-          const exit = this.map.exits.find((ex) => ex.x === p.x && ex.y === p.y);
-          if (exit) {
-            this.place(p.x, p.y);
-            return this.travel(exit);
-          }
-        }
-        if (this.held.length && this.tryStep()) p.t = Math.min(extra, 0.5); // sigue sin pausa
-        else {
-          this.place(p.x, p.y);
-          this.face(p.dir, 1);
-          return;
-        }
-      }
-      this.place(p.fromX + (p.x - p.fromX) * p.t, p.fromY + (p.y - p.fromY) * p.t);
-      this.face(p.dir, WALK[(p.steps * 2 + (p.t > 0.5 ? 1 : 0)) % 4]);
-      return;
-    }
+      p.walk += moved;
+      const stride = Math.floor(p.walk / (T * 0.45));
+      if (stride !== p.stride && stride % 2 === 0) sfx.step();
+      p.stride = stride;
+      this.face(p.dir, WALK[stride % 4]);
+    } else if (p.sprite.texture !== p.frames[p.dir][1]) this.face(p.dir, 1);
+    this.drawPlayer();
 
-    const d = this.held[this.held.length - 1];
-    if (!d) {
-      if (p.sprite.texture !== p.frames[p.dir][1]) this.face(p.dir, 1);
-      return;
+    if (this.grid[p.y]?.[p.x] === 'X') {
+      const exit = this.map.exits.find((ex) => ex.x === p.x && ex.y === p.y);
+      if (exit) return this.travel(exit);
     }
-    if (d !== p.dir && this.held.length === 1) {
-      // girar primero; si la tecla sigue presionada, empieza a caminar
-      this.face(d, 1);
-      p.turnDelay = TURN_DELAY;
-      return;
-    }
-    if (p.turnDelay > 0) return;
-    if (!this.tryStep()) this.face(d, 1);
+    if (this.bumpExit && (ix || iy)) this.warnExit();
   }
 }
