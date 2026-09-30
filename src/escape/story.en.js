@@ -377,6 +377,11 @@ export const FLAVOR = {
   coffee: 'The machine pours an espresso. The cup reads: "Win + L: lock your PC every time you get up".',
   acPanel: 'Room climate control: 22 °C. Availability is security too (CIA triad: Confidentiality, Integrity and Availability).',
   wifiSign: 'Sign: "Guest Wi-Fi · isolated from the corporate network". Never connect company devices to the guest network.',
+  cabinet: 'A locked filing cabinet. Confidential papers belong under lock and key, not on a desk.',
+  workDesk: "A coworker's desk. The screen is locked: good habit.",
+  armchair: 'An armchair. Tempting, but the clock is ticking.',
+  execDesk: "Joaquín's desk: tidy, with the screen locked.",
+  lamp: "A lamp. It lights things up, but it won't solve incidents.",
 };
 
 // ─────────────── Quests (Zelda style: discovered as you progress) ───────────────

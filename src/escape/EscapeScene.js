@@ -3,7 +3,7 @@ import { W, H, C, SEK, PIXEL } from '../theme.js';
 import { txt } from '../ui.js';
 import { tween, ease } from '../tween.js';
 import { sfx } from '../sfx.js';
-import { T, tileTex, propTex, doorFrames, monitorFrames, rackLedFrames, bubbleFrames, printerLedFrames, skyTex, cloudTex } from './art.js';
+import { T, tileTex, propTex, rugTex, doorFrames, monitorFrames, rackLedFrames, bubbleFrames, printerLedFrames, skyTex, cloudTex } from './art.js';
 import { tileTex2, propTex2, hasProp2, cctvFrames, laptopFrames, sparkleFrames } from './art2.js';
 import { charFrames } from './chars.js';
 import { MAPS, RW, RH } from './maps.js';
@@ -89,7 +89,14 @@ const NAMES = {
   safe: L('Caja fuerte', 'Safe'),
   joaquin: L('Joaquín · Gerente', 'Joaquín · Manager'),
   door: L('Puerta de la sala de servidores', 'Server room door'),
+  cabinet: L('Archivador', 'Filing cabinet'),
+  workDesk: L('Puesto de trabajo', 'Workstation'),
+  armchair: L('Sillón', 'Armchair'),
+  execDesk: L('Escritorio de Joaquín', "Joaquín's desk"),
+  lamp: L('Lámpara', 'Lamp'),
 };
+// Los NPC sentados quedan más abajo (piernas tras el escritorio); de lado, un poco menos
+const seatDy = (n) => n.seatDy ?? (n.seated ? 14 : 0);
 const GLOW = { locked: 0xffc83d, ransom: 0xff3b5c, unlocked: 0xd4d4d4, on: 0x2bff88, terminal: 0x2bff88, siem: 0xff3b5c, off: 0 };
 const ITEMS = {
   usb: { name: L('USB sospechoso', 'Suspicious USB'), color: 0xd11f3a },
@@ -281,6 +288,13 @@ export class EscapeScene extends Container {
 
     for (const p of this.map.props) {
       if (p.hideIf && f[p.hideIf]) continue;
+      if (p.rug) {
+        // alfombra: sobre el piso, debajo de muebles y personajes
+        const r = new Sprite(rugTex(p.w, p.h, p.rug));
+        r.position.set(p.x * T, p.y * T);
+        floor.addChild(r);
+        continue;
+      }
       if (p.decor) {
         // objeto pequeño sobre un mueble (sin celda propia)
         const d = new Sprite(hasProp2(p.tex) ? propTex2(p.tex) : propTex(p.tex));
@@ -452,7 +466,7 @@ export class EscapeScene extends Container {
 
   placeNpc(n, fx, fy) {
     // los NPC sentados quedan más abajo, con las piernas ocultas tras el escritorio
-    n.sprite.position.set(fx * T + 24, fy * T + 46 + (n.seated ? 14 : 0));
+    n.sprite.position.set(fx * T + 24, fy * T + 46 + seatDy(n));
     n.shadow.visible = !n.seated;
     n.shadow.position.set(fx * T + 24, fy * T + 44);
     n.sprite.zIndex = fy * T + T;
@@ -1740,7 +1754,7 @@ export class EscapeScene extends Container {
     for (const n of this.npcs) {
       if (n.walking) continue;
       n.t += dt;
-      n.sprite.y = n.y * T + 46 + (n.seated ? 14 : 0) - (n.seated ? (Math.floor(n.t * 7) % 2) : Math.sin(n.t * 3) > 0.6 ? 1 : 0); // sentado: teclea
+      n.sprite.y = n.y * T + 46 + seatDy(n) - (n.seated ? (Math.floor(n.t * 7) % 2) : Math.sin(n.t * 3) > 0.6 ? 1 : 0); // sentado: teclea
       if (n.id === 'camila' && !n.talking && n.t > 2.5) {
         n.t = 0;
         n.dir = n.dir === 'left' ? 'down' : 'left';

@@ -376,6 +376,11 @@ export const FLAVOR = {
   coffee: 'La cafetera sirve un espresso. En la taza dice: "Win + L: bloquea tu PC cada vez que te levantes".',
   acPanel: 'Climatización de la sala: 22 °C. La disponibilidad también es seguridad (tríada CIA: Confidencialidad, Integridad y Disponibilidad).',
   wifiSign: 'Cartel: "Wi-Fi de invitados · red aislada de la corporativa". Nunca conectes equipos de la empresa a la red de invitados.',
+  cabinet: 'Un archivador con llave. Los documentos confidenciales se guardan bajo llave, no sobre el escritorio.',
+  workDesk: 'El puesto de un compañero. Su pantalla está bloqueada: buena costumbre.',
+  armchair: 'Un sillón. Tentador, pero el reloj corre.',
+  execDesk: 'El escritorio de Joaquín: ordenado y con la pantalla bloqueada.',
+  lamp: 'Una lámpara encendida. Ilumina, pero no resuelve incidentes.',
 };
 
 // ─────────────── Misiones (estilo Zelda: se descubren al avanzar) ───────────────

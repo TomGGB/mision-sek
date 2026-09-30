@@ -1,4 +1,5 @@
 import { makeTex, makeFrames, rng } from './pixel.js';
+import { logoCells } from './logo.js';
 
 // ════════════════════════════════════════════════════════════════════
 //  Arte de la oficina a 48 px por tile (resolución nativa, sin escalar)
@@ -399,6 +400,217 @@ const PROPS = {
     P('#ff5c74', 20, 20, 4, 3);
   }],
 };
+
+// ─────────────── Muebles con otras orientaciones ───────────────
+// Vista 3/4 de RPG Maker: sillas vistas de espalda o de lado, sofás verticales,
+// escritorios del lado opuesto (monitor de espalda) y escritorios laterales.
+
+/** Pincel espejado horizontalmente (para crear la versión izquierda/derecha). */
+function mirror(P, w) {
+  const M = (c, x, y, ww = 1, hh = 1) => P(c, w - x - ww, y, ww, hh);
+  M.ell = (c, cx, cy, rx, ry, o) => P.ell(c, w - cx, cy, rx, ry, o);
+  return M;
+}
+
+function chairBackDraw(P, pal) {
+  // silla vista de espalda: el respaldo tapa casi todo el asiento
+  const [base, light, seat, seatLight] = pal;
+  P('rgba(0,0,0,0.18)', 10, 40, 28, 6);
+  P(OUT, 9, 14, 30, 12);
+  P(seat, 10, 15, 28, 10);
+  P(seatLight, 10, 15, 28, 2);
+  P(OUT, 11, 18, 26, 22);
+  P(base, 12, 19, 24, 20);
+  P(light, 13, 20, 22, 3);
+  P('#3a3e4a', 22, 40, 4, 3);
+  P('#2b2e38', 12, 42, 24, 2);
+  P('#1b1d24', 11, 43, 3, 3);
+  P('#1b1d24', 34, 43, 3, 3);
+}
+
+function chairSideDraw(P, pal) {
+  // silla de perfil mirando a la izquierda: respaldo a la derecha
+  const [base, light, seat, seatLight] = pal;
+  P('rgba(0,0,0,0.18)', 8, 40, 30, 6);
+  P(OUT, 7, 24, 28, 12);
+  P(seat, 8, 25, 26, 10);
+  P(seatLight, 8, 25, 26, 2);
+  P(OUT, 29, 4, 11, 32);
+  P(base, 30, 5, 9, 30);
+  P(light, 30, 5, 3, 30);
+  P('#3a3e4a', 20, 36, 4, 6);
+  P('#2b2e38', 10, 41, 26, 2);
+  P('#1b1d24', 9, 42, 3, 3);
+  P('#1b1d24', 33, 42, 3, 3);
+}
+
+const CHAIR = ['#4d5261', '#626878', '#565b6a', '#6b7182'];
+const EXEC = ['#2b1d22', '#402a31', '#35242a', '#402a31'];
+
+function sofaSideDraw(P, h) {
+  // sofá vertical que mira a la izquierda: respaldo a la derecha, brazos arriba y abajo
+  P('rgba(0,0,0,0.18)', 6, h - 8, 40, 8);
+  P(OUT, 4, 4, 42, h - 10);
+  P('#6f7581', 5, 5, 40, h - 12);
+  P('#8d939f', 28, 5, 17, h - 12);
+  P('#a1a7b2', 28, 5, 3, h - 12);
+  const seats = Math.round((h - 40) / 42);
+  for (let k = 0; k < seats; k++) {
+    const y = 18 + k * 42;
+    P('#9ba1ad', 8, y, 22, 38);
+    P('#b0b6c0', 8, y, 4, 38);
+    P('#858b97', 8, y + 35, 22, 3);
+  }
+  P('#5f6571', 5, 5, 40, 12);
+  P('#7a808c', 5, 5, 40, 3);
+  P('#5f6571', 5, h - 20, 40, 12);
+  P('#7a808c', 5, h - 20, 40, 3);
+}
+
+function monitorBackDraw(P, x, y) {
+  // monitor visto por detrás, sobre la superficie del escritorio
+  P(OUT, x - 1, y - 1, 38, 24);
+  P('#1b1e26', x, y, 36, 22);
+  P('#2c303b', x, y, 36, 2);
+  P('#15171d', x + 12, y + 6, 12, 8);
+  P('#3a3e4a', x + 14, y + 22, 8, 5);
+  P('#5d6270', x + 8, y + 26, 20, 2);
+}
+
+function deskVDraw(P) {
+  // escritorio lateral (1×2 casillas) visto desde arriba, con faldón al frente
+  P('rgba(0,0,0,0.18)', 4, 90, 42, 6);
+  P(OUT, 3, 6, 42, 86);
+  P('#d8b88a', 4, 7, 40, 70);
+  P('#e6caa0', 4, 7, 3, 70);
+  P('#c29f73', 41, 7, 3, 70);
+  const r = rng(77);
+  for (let k = 0; k < 10; k++) P('#cfae80', 9 + Math.floor(r() * 26), 12 + Math.floor(r() * 58), 1, 6 + Math.floor(r() * 8));
+  P('#7a5a39', 4, 77, 40, 14);
+  P('#8f6c47', 4, 77, 40, 2);
+  P('#5f4428', 4, 89, 40, 2);
+}
+
+const NEW_PROPS = {
+  chairBack: [48, 48, (P) => chairBackDraw(P, CHAIR)],
+  chairL: [48, 48, (P) => chairSideDraw(P, CHAIR)],
+  chairR: [48, 48, (P) => chairSideDraw(mirror(P, 48), CHAIR)],
+  execChairBack: [48, 48, (P) => chairBackDraw(P, EXEC)],
+  execChairL: [48, 48, (P) => chairSideDraw(P, EXEC)],
+  execChairR: [48, 48, (P) => chairSideDraw(mirror(P, 48), EXEC)],
+  sofaL: [48, 144, (P) => sofaSideDraw(P, 144)],
+  sofaR: [48, 144, (P) => sofaSideDraw(mirror(P, 48), 144)],
+  armchairL: [48, 64, (P) => sofaSideDraw(P, 64)],
+  armchairR: [48, 64, (P) => sofaSideDraw(mirror(P, 48), 64)],
+  /** Escritorio del lado opuesto de una isla: se ve la espalda del monitor. */
+  deskFar: [96, 48, (P) => {
+    deskBody(P, 96);
+    monitorBackDraw(P, 30, 0);
+    P('#f7f5ee', 70, 16, 16, 10); // papeles
+    P('#9aa0ab', 72, 19, 11, 1);
+  }],
+  deskV: [48, 96, (P) => deskVDraw(P)],
+  /** Monitor de perfil sobre un escritorio lateral: la pantalla mira a la derecha. */
+  monitorR: [48, 48, (P) => {
+    P('rgba(0,0,0,0.2)', 14, 40, 24, 4);
+    P(OUT, 20, 4, 9, 32);
+    P('#1b1e26', 21, 5, 7, 30);
+    P('#2c303b', 21, 5, 2, 30);
+    P('#2bff88', 28, 7, 2, 26);
+    P(OUT, 15, 34, 18, 6);
+    P('#3a3e4a', 16, 35, 16, 4);
+  }],
+  /** Laptop de perfil: la pantalla mira a la derecha (hacia quien la usa). */
+  laptopR: [48, 48, (P) => {
+    P('rgba(0,0,0,0.2)', 10, 38, 30, 4);
+    P(OUT, 12, 30, 28, 8);
+    P('#3a3a3a', 13, 31, 26, 6);
+    P('#2a2a2a', 13, 35, 26, 2);
+    P(OUT, 11, 6, 8, 28);
+    P('#1b1b1b', 12, 7, 6, 26);
+    P('#00e77c', 12, 12, 6, 5); // sticker SEK
+    P('#ff5cc8', 12, 22, 6, 4);
+    P('rgba(0,231,124,0.35)', 19, 8, 18, 22); // luz de la pantalla
+  }],
+  /** Mesa de centro con revistas. */
+  lowTable: [96, 48, (P) => {
+    P('rgba(0,0,0,0.22)', 6, 40, 84, 7);
+    P(OUT, 4, 12, 88, 26);
+    P('#1d1f23', 5, 13, 86, 24);
+    P('#2d3036', 5, 13, 86, 3);
+    P('#121315', 5, 32, 86, 5);
+    P('#121315', 8, 37, 4, 6);
+    P('#121315', 84, 37, 4, 6);
+    for (const [x, y, c, s] of [[16, 15, '#e84a5f', '#ffd6dc'], [24, 18, '#3a78d8', '#cfe0ff'], [58, 15, '#f2c14e', '#fff3c4']]) {
+      P(OUT, x - 1, y - 1, 22, 14);
+      P(c, x, y, 20, 12);
+      P(s, x + 2, y + 2, 10, 2);
+      P(s, x + 2, y + 6, 14, 1);
+    }
+  }],
+  /** Mesita auxiliar con lámpara. */
+  sideTable: [48, 64, (P) => {
+    P('rgba(0,0,0,0.2)', 10, 56, 28, 6);
+    P(OUT, 9, 36, 30, 22);
+    P('#1d1f23', 10, 37, 28, 20);
+    P('#2d3036', 10, 37, 28, 3);
+    P(OUT, 22, 18, 4, 20);
+    P('#3a3e4a', 23, 18, 2, 20);
+    P(OUT, 13, 4, 22, 16);
+    P('#fff3c4', 14, 5, 20, 14);
+    P('#ffe9a8', 14, 15, 20, 4);
+  }],
+  /** Archivador metálico. */
+  cabinet: [48, 72, (P) => {
+    P('rgba(0,0,0,0.22)', 6, 64, 36, 7);
+    P(OUT, 6, 8, 36, 58);
+    P('#262a30', 7, 9, 34, 56);
+    P('#31363e', 7, 9, 34, 3);
+    for (let k = 0; k < 3; k++) {
+      const y = 14 + k * 17;
+      P('#1c1f24', 10, y, 28, 14);
+      P('#31363e', 10, y, 28, 1);
+      P('#8e95a3', 20, y + 5, 8, 3);
+      P('#f7f5ee', 12, y + 2, 6, 3);
+    }
+  }],
+};
+Object.assign(PROPS, NEW_PROPS);
+
+// Alfombras (se dibujan sobre el piso, debajo de todo)
+const RUGS = {
+  lobby: ['#16181b', '#1c1f23', 'rgba(0,231,124,0.28)'],
+  office: ['#22262c', '#272b32', 'rgba(250,250,250,0.10)'],
+  exec: ['#0c2419', '#10301f', 'rgba(100,255,124,0.22)'],
+  server: ['#0b120e', '#101a14', 'rgba(0,231,124,0.22)'],
+};
+export const rugTex = (w, h, style = 'lobby') =>
+  makeTex(`rug:${style}:${w}x${h}`, w * T, h * T, (P) => {
+    if (style === 'logo') {
+      // isotipo de SEK incrustado en el mármol
+      const cell = 5;
+      const ox = Math.round((w * T - 34 * cell) / 2);
+      const oy = Math.round((h * T - 26 * cell) / 2);
+      for (const [x, y] of logoCells(1)) P('rgba(0,231,124,0.16)', ox + x * cell, oy + y * cell, cell, cell);
+      for (const [x, y] of logoCells(1)) P('rgba(0,231,124,0.10)', ox + x * cell, oy + y * cell + cell - 1, cell, 1);
+      return;
+    }
+    const [base, inner, edge] = RUGS[style];
+    const W2 = w * T;
+    const H2 = h * T;
+    P('rgba(0,0,0,0.25)', 6, 8, W2 - 8, H2 - 8);
+    P(base, 4, 4, W2 - 8, H2 - 8);
+    P(inner, 12, 12, W2 - 24, H2 - 24);
+    P(edge, 8, 8, W2 - 16, 2);
+    P(edge, 8, H2 - 10, W2 - 16, 2);
+    P(edge, 8, 8, 2, H2 - 16);
+    P(edge, W2 - 10, 8, 2, H2 - 16);
+    for (let x = 20; x < W2 - 20; x += 12) P(base, x, 16, 4, H2 - 32);
+    for (let x = 4; x < W2 - 4; x += 6) {
+      P(inner, x, 1, 2, 3);
+      P(inner, x, H2 - 4, 2, 3);
+    }
+  });
 
 export function propSize(name) {
   const [w, h] = PROPS[name];

@@ -58,7 +58,7 @@ npm run build    # versión estática en dist/
 | Archivo | Contenido |
 | --- | --- |
 | `story.es.js`, `story.en.js` | Guion en español e inglés: objetivos, pistas, correos, SIEM, respaldos, informe y lecciones |
-| `maps.js` | Las 3 salas: tiles, muebles, NPCs y salidas |
+| `maps.js` | Las 3 salas: tiles, muebles (con orientación: de frente, de espalda y de lado), alfombras, NPCs y salidas |
 | `EscapeScene.js` | Exploración, transiciones, inventario, temporizador y lógica de cada puzle |
 | `widgets.js` | Puzles interactivos: teclado/MFA, correo, lista de verificación, switch, respaldos, César, videollamada, informe |
 | `closeups.js` | Vistas en primer plano de documentos y pantallas |
