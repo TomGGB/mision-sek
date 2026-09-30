@@ -85,7 +85,7 @@ const NAMES = {
   award: L('Premio', 'Award'),
   cipherBoard: L('Pizarra', 'Whiteboard'),
   table: L('Mesa de reuniones', 'Meeting table'),
-  laptop: L('Laptop de Gerencia', 'Management laptop'),
+  laptop: L('Laptop de Joaquín', "Joaquín's laptop"),
   joaquinPhone: L('Teléfono de Joaquín', "Joaquín's phone"),
   safe: L('Caja fuerte', 'Safe'),
   joaquin: L('Joaquín · Gerente', 'Joaquín · Manager'),
@@ -1310,9 +1310,10 @@ export class EscapeScene extends Container {
 
   async act(id) {
     const f = this.f;
-    if (S.FLAVOR[id]) return this.say(S.FLAVOR[id]);
+    // primero la lógica propia del objeto (si la tiene); si no, su descripción
     const h = this[`act_${id}`];
     if (h) return h.call(this);
+    if (S.FLAVOR[id]) return this.say(S.FLAVOR[id]);
   }
 
   // ─────────────── Acto I: Recepción ───────────────
@@ -1917,6 +1918,12 @@ export class EscapeScene extends Container {
     await this.show(envelope());
     await this.addItem('envelope');
     return this.say(L('Un sobre sellado con la cuenta de emergencia del servidor de respaldos. Solo se usa en crisis como esta.', 'A sealed envelope with the backup server\'s emergency account. Only for crises like this one.'));
+  }
+
+  /** El escritorio del gerente: si buscas su laptop, te indica dónde está. */
+  async act_execDesk() {
+    if (this.reached('contagio') && !this.f.macGerencia) return this.say(L('(En su escritorio solo hay un monitor y el teclado. La laptop de Joaquín es la de pantalla roja sobre la mesa de reuniones.)', "(His desk only has a monitor and a keyboard. Joaquín's laptop is the one with the red screen on the meeting table.)"));
+    return this.say(S.FLAVOR.execDesk);
   }
 
   async act_laptop() {

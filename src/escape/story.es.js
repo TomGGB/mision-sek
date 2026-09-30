@@ -246,7 +246,7 @@ export function pabloLine(f, met) {
 // ─────────────── Acto III: Gerencia ───────────────
 export function joaquinLine(f) {
   if (!f.deepfake) return null;
-  if (!f.contain) return ['¡Me salvaste de transferir 48 millones a unos estafadores!', 'Y mi laptop está rarísima desde la mañana. Mírala tú, por favor: está sobre la mesa y tiene una etiqueta con su MAC abajo.'];
+  if (!f.contain) return ['¡Me salvaste de transferir 48 millones a unos estafadores!', 'Y mi laptop está rarísima desde la mañana. Mírala tú, por favor: es la que está sobre la mesa de reuniones, con la pantalla en rojo. Tiene una etiqueta con su MAC abajo.'];
   if (!f.hasEnvelope) return ['Para restaurar los respaldos vas a necesitar la cuenta de emergencia: está en la caja fuerte.', 'Nunca recuerdo la combinación... la dejé cifrada en la pizarra. El método está en mi libro favorito del estante.'];
   return ['Nunca más apruebo una transferencia sin verificar por otro canal. ¡Gracias!'];
 }

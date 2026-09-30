@@ -246,7 +246,7 @@ export function pabloLine(f, met) {
 // ─────────────── Act III: Management ───────────────
 export function joaquinLine(f) {
   if (!f.deepfake) return null;
-  if (!f.contain) return ['You saved me from wiring 48 million to scammers!', "And my laptop has been acting super weird since this morning. Please take a look: it's on the table, and there's a MAC label on the bottom."];
+  if (!f.contain) return ['You saved me from wiring 48 million to scammers!', "And my laptop has been acting super weird since this morning. Please take a look: it's the one on the meeting table with the red screen. There's a MAC label on the bottom."];
   if (!f.hasEnvelope) return ["To restore the backups you'll need the emergency account: it's in the safe.", 'I never remember the combination... I left it encrypted on the whiteboard. The method is in my favorite book on the shelf.'];
   return ['Never again will I approve a transfer without verifying through another channel. Thank you!'];
 }
