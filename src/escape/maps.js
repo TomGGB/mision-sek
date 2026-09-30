@@ -20,7 +20,7 @@ function base(floor, { windowsLeft = false, windowsRight = false } = {}) {
 export const MAPS = {
   // ═════════════════════════ RECEPCIÓN ═════════════════════════
   lobby: {
-    name: L('Recepción', 'Reception'),
+    name: L('Recepción', 'Reception', 'Recepção'),
     alarm: () => false,
     grid() {
       const g = base('m', { windowsLeft: true });
@@ -28,7 +28,7 @@ export const MAPS = {
       g[2][19] = 'X';
       return g;
     },
-    exits: [{ x: 19, y: 2, to: 'office', at: { x: 13, y: 13, dir: 'up' }, req: 'act1', sign: L('OFICINA', 'OFFICE'), label: L('Puerta a la oficina', 'Door to the office') }],
+    exits: [{ x: 19, y: 2, to: 'office', at: { x: 13, y: 13, dir: 'up' }, req: 'act1', sign: L('OFICINA', 'OFFICE', 'ESCRITÓRIO'), label: L('Puerta a la oficina', 'Door to the office', 'Porta para o escritório') }],
     props: [
       // Muro: afiche, logo, cámaras detrás del mesón (las mira Luis), acceso a la oficina y Wi-Fi
       { tex: 'posterRed', x: 7, y: 2, w: 1, h: 1, act: 'lobbyPoster', wall: true },
@@ -72,7 +72,7 @@ export const MAPS = {
 
   // ═════════════════════════ OFICINA + SALA DE SERVIDORES ═════════════════════════
   office: {
-    name: L('Oficina', 'Office'),
+    name: L('Oficina', 'Office', 'Escritório'),
     alarm: (f) => !f.contain,
     grid() {
       const g = base('.', { windowsLeft: true });
@@ -86,8 +86,8 @@ export const MAPS = {
       return g;
     },
     exits: [
-      { x: 13, y: 14, to: 'lobby', at: { x: 19, y: 3, dir: 'down' }, sign: L('RECEPCIÓN', 'RECEPTION'), label: L('Salida a recepción', 'Exit to reception') },
-      { x: 8, y: 2, to: 'gerencia', at: { x: 3, y: 3, dir: 'down' }, sign: L('GERENCIA', 'MANAGEMENT'), label: L('Puerta a Gerencia', 'Door to Management') },
+      { x: 13, y: 14, to: 'lobby', at: { x: 19, y: 3, dir: 'down' }, sign: L('RECEPCIÓN', 'RECEPTION', 'RECEPÇÃO'), label: L('Salida a recepción', 'Exit to reception', 'Saída para a recepção') },
+      { x: 8, y: 2, to: 'gerencia', at: { x: 3, y: 3, dir: 'down' }, sign: L('GERENCIA', 'MANAGEMENT', 'GERÊNCIA'), label: L('Puerta a Gerencia', 'Door to Management', 'Porta para a Gerência') },
     ],
     props: [
       // Muro de la oficina
@@ -176,14 +176,14 @@ export const MAPS = {
 
   // ═════════════════════════ GERENCIA ═════════════════════════
   gerencia: {
-    name: L('Gerencia', 'Management'),
+    name: L('Gerencia', 'Management', 'Gerência'),
     alarm: (f) => !f.contain,
     grid() {
       const g = base('r', { windowsRight: true });
       g[2][3] = 'X';
       return g;
     },
-    exits: [{ x: 3, y: 2, to: 'office', at: { x: 8, y: 3, dir: 'down' }, sign: L('OFICINA', 'OFFICE'), label: L('Puerta a la oficina', 'Door to the office') }],
+    exits: [{ x: 3, y: 2, to: 'office', at: { x: 8, y: 3, dir: 'down' }, sign: L('OFICINA', 'OFFICE', 'ESCRITÓRIO'), label: L('Puerta a la oficina', 'Door to the office', 'Porta para o escritório') }],
     props: [
       // Muro: acceso, estantería, pantalla de videollamadas, diplomas y pizarra
       { tex: 'bookshelf', x: 5, y: 1, w: 2, h: 2, act: 'books', wall: true },

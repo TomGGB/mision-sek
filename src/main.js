@@ -8,8 +8,8 @@ import { initGamepad } from './gamepad.js';
 import { initMobile } from './mobile.js';
 import { sfx } from './sfx.js';
 
-document.documentElement.lang = L('es', 'en');
-document.title = L('Misión SEK · Contrarreloj', 'SEK Mission: Countdown');
+document.documentElement.lang = L('es', 'en', 'pt-BR');
+document.title = L('Misión SEK · Contrarreloj', 'SEK Mission: Countdown', 'Missão SEK: Contra o Relógio');
 
 /** Fondo animado: cuadrícula + dígitos binarios cayendo. */
 class Background extends Container {
@@ -105,7 +105,7 @@ initMobile();
   // Aviso al conectar un control
   initGamepad(() => {
     sfx.good();
-    const t = txt(L('CONTROL CONECTADO', 'CONTROLLER CONNECTED'), { font: PIXEL, size: 28, color: C.green, anchor: [0.5, 0], x: W / 2, y: 10 });
+    const t = txt(L('CONTROL CONECTADO', 'CONTROLLER CONNECTED', 'CONTROLE CONECTADO'), { font: PIXEL, size: 28, color: C.green, anchor: [0.5, 0], x: W / 2, y: 10 });
     const box = new Graphics().rect(W / 2 - t.width / 2 - 20, 6, t.width + 40, 40).fill({ color: 0x000000, alpha: 0.8 }).stroke({ width: 2, color: C.green });
     const toast = new Container();
     toast.addChild(box, t);

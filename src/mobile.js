@@ -23,7 +23,7 @@ export function initMobile() {
 
   const hint = document.createElement('div');
   hint.id = 'rotate-hint';
-  hint.innerHTML = `<div class="phone"></div><b>${L('GIRA TU TELÉFONO', 'ROTATE YOUR PHONE')}</b><span>${L('El juego se ve mejor en horizontal.', 'The game plays best in landscape.')}</span>`;
+  hint.innerHTML = `<div class="phone"></div><b>${L('GIRA TU TELÉFONO', 'ROTATE YOUR PHONE', 'GIRE SEU CELULAR')}</b><span>${L('El juego se ve mejor en horizontal.', 'The game plays best in landscape.', 'O jogo fica melhor na horizontal.')}</span>`;
   document.body.appendChild(hint);
 
   // evita el zoom con doble toque y con pellizco (iOS ignora user-scalable=no)

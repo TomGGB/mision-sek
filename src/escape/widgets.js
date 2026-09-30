@@ -55,7 +55,7 @@ export class Keypad extends Container {
       b.position.set(cx - 176 + (i % 3) * 120, 240 + Math.floor(i / 3) * 82);
       this.addChild(b);
     });
-    const cancel = new PixelButton(L('Cancelar (Esc)', 'Cancel (Esc)'), { w: 200, h: 34, size: 22, color: 0xa3a3a3, onClick: () => this.onDone?.(false) });
+    const cancel = new PixelButton(L('Cancelar (Esc)', 'Cancel (Esc)', 'Cancelar (Esc)'), { w: 200, h: 34, size: 22, color: 0xa3a3a3, onClick: () => this.onDone?.(false) });
     cancel.position.set(cx - 100, 598);
     this.addChild(cancel);
     if (phone) this.buildPhone(W / 2 + 260);
@@ -75,7 +75,7 @@ export class Keypad extends Container {
     this.ring.position.set(0, 290);
     this.phoneLeft = ptxt('', { size: 30, color: 0xffffff, anchor: 0.5, y: 290 });
     p.addChild(this.phoneCode, this.ring, this.phoneLeft);
-    p.addChild(ptxt(L('El código cambia\ncada 30 segundos', 'The code changes\nevery 30 seconds'), { size: 24, color: 0xa3a3a3, anchor: 0.5, y: 380, align: 'center' }));
+    p.addChild(ptxt(L('El código cambia\ncada 30 segundos', 'The code changes\nevery 30 seconds', 'O código muda\na cada 30 segundos'), { size: 24, color: 0xa3a3a3, anchor: 0.5, y: 380, align: 'center' }));
     this.phone = p;
     this.addChild(p);
   }
@@ -153,16 +153,16 @@ export class EmailClient extends Container {
     const win = new Graphics().roundRect(40, 30, 1200, 650, 10).fill(0xe9edf3).stroke({ width: 3, color: 0xffffff });
     win.rect(40, 30, 1200, 50).fill(0x2c64d8);
     this.addChild(win);
-    this.addChild(ptxt(L('📧 Correo — pedro.soto@sek.io', '📧 Mail — pedro.soto@sek.io'), { size: 30, color: 0xffffff, x: 64, y: 40 }));
+    this.addChild(ptxt(L('📧 Correo — pedro.soto@sek.io', '📧 Mail — pedro.soto@sek.io', '📧 E-mail — pedro.soto@sek.io'), { size: 30, color: 0xffffff, x: 64, y: 40 }));
     this.addChild(new Graphics().rect(40, 80, 440, 600).fill(0xdde3ec).rect(480, 80, 2, 600).fill(0xb9c2d0));
     this.rows = new Container();
     this.pane = new Container();
     this.addChild(this.rows, this.pane);
-    this.hdrBtn = new PixelButton(L('Ver encabezados', 'View headers'), { w: 250, h: 50, size: 26, color: 0xd4d4d4, onClick: () => this.toggleHeaders() });
+    this.hdrBtn = new PixelButton(L('Ver encabezados', 'View headers', 'Ver cabeçalhos'), { w: 250, h: 50, size: 26, color: 0xd4d4d4, onClick: () => this.toggleHeaders() });
     this.hdrBtn.position.set(505, 614);
-    const pick = new PixelButton(L('⚠ Este correo inició el ataque', '⚠ This email started the attack'), { w: 390, h: 50, size: 26, color: 0xffc83d, onClick: () => this.onChoose(this.emails[this.sel]) });
+    const pick = new PixelButton(L('⚠ Este correo inició el ataque', '⚠ This email started the attack', '⚠ Este e-mail iniciou o ataque'), { w: 390, h: 50, size: 26, color: 0xffc83d, onClick: () => this.onChoose(this.emails[this.sel]) });
     pick.position.set(770, 614);
-    const close = new PixelButton(L('Cerrar', 'Close'), { w: 150, h: 50, size: 26, onClick: () => this.onClose() });
+    const close = new PixelButton(L('Cerrar', 'Close', 'Fechar'), { w: 150, h: 50, size: 26, onClick: () => this.onClose() });
     close.position.set(930, 38);
     close.scale.set(0.8);
     this.addChild(this.hdrBtn, pick, close);
@@ -198,20 +198,20 @@ export class EmailClient extends Container {
     clear(this.pane);
     const m = this.emails[this.sel];
     this.pane.addChild(ptxt(m.subject, { size: 34, color: INK, x: 510, y: 94, wrap: 700 }));
-    this.pane.addChild(ptxt(L(`De: ${m.fromName} <${m.fromAddr}>`, `From: ${m.fromName} <${m.fromAddr}>`), { size: 26, color: 0x2c64d8, x: 510, y: 160, wrap: 700 }));
-    this.pane.addChild(ptxt(L(`Recibido: hoy ${m.time}`, `Received: today ${m.time}`), { size: 24, color: 0x6d7482, x: 510, y: 190 }));
+    this.pane.addChild(ptxt(L(`De: ${m.fromName} <${m.fromAddr}>`, `From: ${m.fromName} <${m.fromAddr}>`, `De: ${m.fromName} <${m.fromAddr}>`), { size: 26, color: 0x2c64d8, x: 510, y: 160, wrap: 700 }));
+    this.pane.addChild(ptxt(L(`Recibido: hoy ${m.time}`, `Received: today ${m.time}`, `Recebido: hoje ${m.time}`), { size: 24, color: 0x6d7482, x: 510, y: 190 }));
     this.pane.addChild(new Graphics().rect(510, 222, 700, 2).fill(0xb9c2d0));
     if (this.showHeaders) {
       this.pane.addChild(new Graphics().roundRect(510, 234, 700, 300, 6).fill(0x1b1e26));
-      this.pane.addChild(ptxt(L('ENCABEZADOS TÉCNICOS', 'TECHNICAL HEADERS'), { size: 26, color: 0xffc83d, x: 530, y: 244 }));
+      this.pane.addChild(ptxt(L('ENCABEZADOS TÉCNICOS', 'TECHNICAL HEADERS', 'CABEÇALHOS TÉCNICOS'), { size: 26, color: 0xffc83d, x: 530, y: 244 }));
       m.headers.forEach((h, k) => {
-        const bad = /FAIL|none|protonmail|\.ru|abierto|opened/.test(h);
+        const bad = /FAIL|none|protonmail|\.ru|abierto|opened|aberto/.test(h);
         this.pane.addChild(ptxt(h, { size: 28, color: bad ? 0xff6b80 : 0x9fffc8, x: 530, y: 284 + k * 36 }));
       });
-      this.hdrBtn.label.text = L('Ver mensaje', 'View message');
+      this.hdrBtn.label.text = L('Ver mensaje', 'View message', 'Ver mensagem');
     } else {
       this.pane.addChild(ptxt(m.body, { size: 26, color: INK, x: 510, y: 236, wrap: 700, lineHeight: 30 }));
-      this.hdrBtn.label.text = L('Ver encabezados', 'View headers');
+      this.hdrBtn.label.text = L('Ver encabezados', 'View headers', 'Ver cabeçalhos');
     }
     if (m.attachment) {
       const at = ptxt(`📎 ${m.attachment}`, { size: 26, color: 0xb3541e, x: 526, y: 556 });
@@ -264,9 +264,9 @@ export class Checklist extends Container {
       this.addChild(row);
       return row;
     });
-    const ok = new PixelButton(L('Enviar reporte', 'Send report'), { w: 260, h: 52, size: 28, color: C.green, onClick: () => onSubmit([...this.sel]) });
+    const ok = new PixelButton(L('Enviar reporte', 'Send report', 'Enviar relatório'), { w: 260, h: 52, size: 28, color: C.green, onClick: () => onSubmit([...this.sel]) });
     ok.position.set(690, y0 + h - 70);
-    const close = new PixelButton(L('Cerrar', 'Close'), { w: 150, h: 52, size: 28, onClick: () => onClose() });
+    const close = new PixelButton(L('Cerrar', 'Close', 'Fechar'), { w: 150, h: 52, size: 28, onClick: () => onClose() });
     close.position.set(960, y0 + h - 70);
     this.addChild(ok, close);
     this.onClose = onClose;
@@ -295,8 +295,8 @@ export class PatchPanel extends Container {
     const win = rpgWindow(1100, 560);
     win.position.set(90, 70);
     this.addChild(win);
-    this.addChild(ptxt(L('SWITCH PRINCIPAL · SW-CORE-01', 'CORE SWITCH · SW-CORE-01'), { size: 36, color: SEK.green, x: 130, y: 90 }));
-    this.addChild(ptxt(L('Pasa el mouse sobre un puerto para ver su MAC y tráfico. Clic para desconectar.', 'Hover over a port to see its MAC and traffic. Click to unplug it.'), { size: 26, color: 0xa3a3a3, x: 130, y: 134 }));
+    this.addChild(ptxt(L('SWITCH PRINCIPAL · SW-CORE-01', 'CORE SWITCH · SW-CORE-01', 'SWITCH PRINCIPAL · SW-CORE-01'), { size: 36, color: SEK.green, x: 130, y: 90 }));
+    this.addChild(ptxt(L('Pasa el mouse sobre un puerto para ver su MAC y tráfico. Clic para desconectar.', 'Hover over a port to see its MAC and traffic. Click to unplug it.', 'Passe o mouse sobre uma porta para ver o MAC e o tráfego. Clique para desconectar.'), { size: 26, color: 0xa3a3a3, x: 130, y: 134 }));
     this.addChild(new Graphics().roundRect(130, 180, 1020, 230, 10).fill(0x1b1e26).stroke({ width: 3, color: 0x5d6472 }));
     this.info = ptxt('', { size: 32, color: 0x9fffc8, x: 150, y: 430 });
     this.addChild(new Graphics().roundRect(130, 422, 1020, 50, 6).fill(0x0a0a0a), this.info);
@@ -311,7 +311,7 @@ export class PatchPanel extends Container {
       port.eventMode = 'static';
       port.cursor = 'pointer';
       port.hitArea = new Rectangle(x - 10, 200, 80, 180);
-      const show = () => (this.info.text = L(`Puerto ${String(i + 1).padStart(2, '0')} · MAC ${pt.mac} · tráfico ${pt.mbps} Mb/s${pt.mbps > 80 ? '  ⚠ ALTO' : ''}`, `Port ${String(i + 1).padStart(2, '0')} · MAC ${pt.mac} · traffic ${pt.mbps} Mb/s${pt.mbps > 80 ? '  ⚠ HIGH' : ''}`));
+      const show = () => (this.info.text = L(`Puerto ${String(i + 1).padStart(2, '0')} · MAC ${pt.mac} · tráfico ${pt.mbps} Mb/s${pt.mbps > 80 ? '  ⚠ ALTO' : ''}`, `Port ${String(i + 1).padStart(2, '0')} · MAC ${pt.mac} · traffic ${pt.mbps} Mb/s${pt.mbps > 80 ? '  ⚠ HIGH' : ''}`, `Porta ${String(i + 1).padStart(2, '0')} · MAC ${pt.mac} · tráfego ${pt.mbps} Mb/s${pt.mbps > 80 ? '  ⚠ ALTO' : ''}`));
       port.on('pointerover', show);
       port.on('pointertap', () => {
         sfx.block();
@@ -323,14 +323,14 @@ export class PatchPanel extends Container {
       this.addChild(port);
       return port;
     });
-    const ok = new PixelButton(L('Confirmar aislamiento', 'Confirm isolation'), { w: 340, h: 56, size: 30, color: C.green, onClick: () => onConfirm([...this.unplugged].map((i) => i + 1).sort((a, b) => a - b)) });
+    const ok = new PixelButton(L('Confirmar aislamiento', 'Confirm isolation', 'Confirmar isolamento'), { w: 340, h: 56, size: 30, color: C.green, onClick: () => onConfirm([...this.unplugged].map((i) => i + 1).sort((a, b) => a - b)) });
     ok.position.set(560, 548);
-    const close = new PixelButton(L('Cerrar', 'Close'), { w: 160, h: 56, size: 30, onClick: () => onClose() });
+    const close = new PixelButton(L('Cerrar', 'Close', 'Fechar'), { w: 160, h: 56, size: 30, onClick: () => onClose() });
     close.position.set(930, 548);
     this.addChild(ok, close);
     this.onClose = onClose;
     this.time = 0;
-    this.info.text = L('Selecciona un puerto...', 'Select a port...');
+    this.info.text = L('Selecciona un puerto...', 'Select a port...', 'Selecione uma porta...');
     this.draw();
   }
 
@@ -365,24 +365,24 @@ export class BackupTerminal extends Container {
     this.addChild(blocker(0.75));
     this.addChild(new Graphics().roundRect(70, 60, 1140, 600, 10).fill(0x050c08).stroke({ width: 3, color: 0x2bff88 }));
     const g = (s, o) => txt(s, { font: PIXEL, size: 30, color: 0x2bff88, ...o });
-    this.addChild(g(L('backup-admin@BACKUP-SRV:~$ ./restaurar.sh', 'backup-admin@BACKUP-SRV:~$ ./restore.sh'), { x: 100, y: 80 }));
-    this.addChild(g(L('Verifica la integridad (hash) de un respaldo ANTES de restaurarlo.', 'Verify the integrity (hash) of a backup BEFORE restoring it.'), { x: 100, y: 120, color: 0x9fffc8 }));
+    this.addChild(g(L('backup-admin@BACKUP-SRV:~$ ./restaurar.sh', 'backup-admin@BACKUP-SRV:~$ ./restore.sh', 'backup-admin@BACKUP-SRV:~$ ./restaurar.sh'), { x: 100, y: 80 }));
+    this.addChild(g(L('Verifica la integridad (hash) de un respaldo ANTES de restaurarlo.', 'Verify the integrity (hash) of a backup BEFORE restoring it.', 'Verifique a integridade (hash) de um backup ANTES de restaurá-lo.'), { x: 100, y: 120, color: 0x9fffc8 }));
     this.rows = backups.map((b, i) => {
       const y = 176 + i * 104;
       const row = new Container();
       row.addChild(new Graphics().rect(100, y, 1080, 92).fill({ color: 0x2bff88, alpha: 0.06 }).stroke({ width: 1, color: 0x2bff88, alpha: 0.5 }));
       row.addChild(g(`[${i + 1}] ${b.name}`, { x: 120, y: y + 6 }), g(b.info, { size: 26, color: 0x9fffc8, x: 120, y: y + 38 }));
-      row.status = g(L('estado: sin verificar', 'status: not verified'), { size: 26, color: 0x6d8a78, x: 120, y: y + 62 });
+      row.status = g(L('estado: sin verificar', 'status: not verified', 'status: não verificado'), { size: 26, color: 0x6d8a78, x: 120, y: y + 62 });
       row.addChild(row.status);
-      const v = new PixelButton(L('Verificar', 'Verify'), { w: 170, h: 44, size: 26, color: 0xd4d4d4, onClick: () => this.verify(i) });
+      const v = new PixelButton(L('Verificar', 'Verify', 'Verificar'), { w: 170, h: 44, size: 26, color: 0xd4d4d4, onClick: () => this.verify(i) });
       v.position.set(800, y + 24);
-      const r = new PixelButton(L('Restaurar', 'Restore'), { w: 170, h: 44, size: 26, color: 0x2bff88, onClick: () => onRestore(i, this.verified.has(i)) });
+      const r = new PixelButton(L('Restaurar', 'Restore', 'Restaurar'), { w: 170, h: 44, size: 26, color: 0x2bff88, onClick: () => onRestore(i, this.verified.has(i)) });
       r.position.set(990, y + 24);
       row.addChild(v, r);
       this.addChild(row);
       return row;
     });
-    const close = new PixelButton(L('Cerrar', 'Close'), { w: 160, h: 48, size: 28, color: 0x2bff88, onClick: () => onClose() });
+    const close = new PixelButton(L('Cerrar', 'Close', 'Fechar'), { w: 160, h: 48, size: 28, color: 0x2bff88, onClick: () => onClose() });
     close.position.set(1020, 72);
     this.addChild(close);
     this.onClose = onClose;
@@ -392,7 +392,7 @@ export class BackupTerminal extends Container {
     sfx.click();
     this.verified.add(i);
     const ok = this.backups[i].hash.startsWith('OK');
-    this.rows[i].status.text = L(`estado: ${this.backups[i].hash}`, `status: ${this.backups[i].hash}`);
+    this.rows[i].status.text = L(`estado: ${this.backups[i].hash}`, `status: ${this.backups[i].hash}`, `status: ${this.backups[i].hash}`);
     this.rows[i].status.style.fill = ok ? 0x2bff88 : 0xff6b80;
   }
 
@@ -413,9 +413,9 @@ export class CipherBoard extends Container {
     this.onClose = onClose;
     this.addChild(blocker(0.75));
     this.addChild(new Graphics().rect(90, 50, 1100, 600).fill(0x8e95a3).rect(106, 66, 1068, 568).fill(0xffffff));
-    this.addChild(txt(L('COMBINACIÓN DE LA CAJA FUERTE (cifrada)', 'SAFE COMBINATION (encrypted)'), { font: PIXEL, size: 40, color: 0x2c64d8, anchor: [0.5, 0], x: W / 2, y: 84 }));
+    this.addChild(txt(L('COMBINACIÓN DE LA CAJA FUERTE (cifrada)', 'SAFE COMBINATION (encrypted)', 'COMBINAÇÃO DO COFRE (cifrada)'), { font: PIXEL, size: 40, color: 0x2c64d8, anchor: [0.5, 0], x: W / 2, y: 84 }));
     this.addChild(txt(words.join('  ·  '), { font: PIXEL, size: 64, color: 0xd11f3a, anchor: [0.5, 0], x: W / 2, y: 140 }));
-    this.addChild(txt(L('Descifrador: desplaza las letras hasta que el mensaje tenga sentido', 'Decoder: shift the letters until the message makes sense'), { font: PIXEL, size: 28, color: 0x6d7482, anchor: [0.5, 0], x: W / 2, y: 236 }));
+    this.addChild(txt(L('Descifrador: desplaza las letras hasta que el mensaje tenga sentido', 'Decoder: shift the letters until the message makes sense', 'Decifrador: desloque as letras até a mensagem fazer sentido'), { font: PIXEL, size: 28, color: 0x6d7482, anchor: [0.5, 0], x: W / 2, y: 236 }));
     this.strip = new Container();
     this.addChild(this.strip);
     const minus = new PixelButton('−', { w: 70, h: 60, size: 44, color: 0x2c64d8, onClick: () => this.move(-1) });
@@ -426,8 +426,8 @@ export class CipherBoard extends Container {
     this.addChild(minus, plus, this.shiftTxt);
     this.result = txt('', { font: PIXEL, size: 68, color: 0x1f7a3c, anchor: [0.5, 0], x: W / 2, y: 490 });
     this.addChild(this.result);
-    this.addChild(txt(L('← → para desplazar · Esc para cerrar', '← → to shift · Esc to close'), { font: PIXEL, size: 24, color: 0x9aa0ab, anchor: [0, 0.5], x: 130, y: 606 }));
-    const close = new PixelButton(L('Cerrar', 'Close'), { w: 150, h: 44, size: 26, color: 0x2c64d8, onClick: () => this.onClose() });
+    this.addChild(txt(L('← → para desplazar · Esc para cerrar', '← → to shift · Esc to close', '← → para deslocar · Esc para fechar'), { font: PIXEL, size: 24, color: 0x9aa0ab, anchor: [0, 0.5], x: 130, y: 606 }));
+    const close = new PixelButton(L('Cerrar', 'Close', 'Fechar'), { w: 150, h: 44, size: 26, color: 0x2c64d8, onClick: () => this.onClose() });
     close.position.set(1010, 584);
     this.addChild(close);
     this.refresh();
@@ -446,7 +446,7 @@ export class CipherBoard extends Container {
       this.strip.addChild(txt(String.fromCharCode(65 + k), { font: PIXEL, size: 30, color: 0xd11f3a, anchor: 0.5, x, y: 296 }));
       this.strip.addChild(txt(String.fromCharCode(((k - this.shift + 26) % 26) + 65), { font: PIXEL, size: 30, color: 0x1f7a3c, anchor: 0.5, x, y: 340 }));
     }
-    this.shiftTxt.text = L(`Retroceder: ${this.shift}`, `Shift back: ${this.shift}`);
+    this.shiftTxt.text = L(`Retroceder: ${this.shift}`, `Shift back: ${this.shift}`, `Recuar: ${this.shift}`);
     this.result.text = this.words.map((w) => caesar(w, -this.shift)).join('  ·  ');
   }
 
@@ -473,7 +473,7 @@ export class VideoCall extends Container {
     win.rect(X, Y + 12, 900, 30).fill(0x16191e).roundRect(X, Y, 900, 30, 12).fill(0x16191e);
     this.addChild(win);
     this.addChild(ptxt('SEK Meet', { size: 24, color: SEK.green, x: X + 18, y: Y + 6, spacing: 1 }));
-    this.addChild(ptxt(L('Llamada urgente · Gerencia', 'Urgent call · Management'), { size: 22, color: 0xa3a3a3, x: X + 120, y: Y + 8 }));
+    this.addChild(ptxt(L('Llamada urgente · Gerencia', 'Urgent call · Management', 'Chamada urgente · Gerência'), { size: 22, color: 0xa3a3a3, x: X + 120, y: Y + 8 }));
     this.clock = ptxt('00:00', { size: 22, color: 0xa3a3a3, anchor: [1, 0], x: X + 880, y: Y + 8 });
     this.addChild(this.clock);
     // Video: fondo, busto con ojos/boca animados y artefactos
@@ -510,12 +510,12 @@ export class VideoCall extends Container {
     this.addChild(this.video);
     // Nombre del participante y barras de audio
     this.addChild(new Graphics().roundRect(X + 22, Y + 372, 420, 38, 6).fill({ color: 0x000000, alpha: 0.6 }));
-    this.addChild(ptxt(L('Carlos Méndez · Gerente General', 'Carlos Méndez · General Manager'), { size: 26, x: X + 62, y: Y + 377 }));
+    this.addChild(ptxt(L('Carlos Méndez · Gerente General', 'Carlos Méndez · General Manager', 'Carlos Méndez · Gerente Geral'), { size: 26, x: X + 62, y: Y + 377 }));
     this.bars = new Graphics();
     this.bars.position.set(X + 34, Y + 380);
     this.addChild(this.bars);
     // Conexión inestable
-    this.net = ptxt(L('● conexión inestable', '● unstable connection'), { size: 24, color: 0xffc83d, anchor: [1, 0], x: X + 872, y: Y + 50 });
+    this.net = ptxt(L('● conexión inestable', '● unstable connection', '● conexão instável'), { size: 24, color: 0xffc83d, anchor: [1, 0], x: X + 872, y: Y + 50 });
     this.addChild(new Graphics().roundRect(X + 660, Y + 46, 222, 32, 6).fill({ color: 0x000000, alpha: 0.55 }), this.net);
     // Cámara propia (Joaquín)
     const self = new Container();
@@ -523,7 +523,7 @@ export class VideoCall extends Container {
     const sv = new Sprite(selfViewTex());
     sv.scale.set(4);
     self.addChild(new Graphics().roundRect(-3, -3, 166, 102, 6).fill(0x2a2e36), sv, new Graphics().rect(0, 76, 160, 20).fill({ color: 0x000000, alpha: 0.55 }));
-    self.addChild(ptxt(L('Joaquín (tú)', 'Joaquín (you)'), { size: 20, x: 8, y: 76 }));
+    self.addChild(ptxt(L('Joaquín (tú)', 'Joaquín (you)', 'Joaquín (você)'), { size: 20, x: 8, y: 76 }));
     this.addChild(self);
     // Barra de controles
     const bar = new Graphics();
@@ -589,8 +589,8 @@ export class VideoCall extends Container {
     }
     this.head.visible = false;
     this.blocks.clear().rect(0, 0, 880, 380).fill(0x050608);
-    this.video.addChild(ptxt(L('Carlos Méndez abandonó la llamada', 'Carlos Méndez left the call'), { size: 30, color: 0xa3a3a3, anchor: 0.5, x: 440, y: 190 }));
-    this.net.text = L('● LLAMADA FINALIZADA', '● CALL ENDED');
+    this.video.addChild(ptxt(L('Carlos Méndez abandonó la llamada', 'Carlos Méndez left the call', 'Carlos Méndez saiu da chamada'), { size: 30, color: 0xa3a3a3, anchor: 0.5, x: 440, y: 190 }));
+    this.net.text = L('● LLAMADA FINALIZADA', '● CALL ENDED', '● CHAMADA ENCERRADA');
     this.net.style.fill = C.red;
     this.update = () => {};
   }
@@ -610,8 +610,8 @@ export class ReportForm extends Container {
     const win = rpgWindow(1160, 640);
     win.position.set(60, 40);
     this.addChild(win);
-    this.addChild(ptxt(L('INFORME DE INCIDENTE PARA EL SOC', 'INCIDENT REPORT FOR THE SOC'), { size: 40, color: SEK.green, x: 100, y: 60 }));
-    this.addChild(ptxt(L('Usa ◀ ▶ para elegir la opción correcta de cada campo.', 'Use ◀ ▶ to choose the correct option for each field.'), { size: 26, color: 0xa3a3a3, x: 100, y: 104 }));
+    this.addChild(ptxt(L('INFORME DE INCIDENTE PARA EL SOC', 'INCIDENT REPORT FOR THE SOC', 'RELATÓRIO DE INCIDENTE PARA O SOC'), { size: 40, color: SEK.green, x: 100, y: 60 }));
+    this.addChild(ptxt(L('Usa ◀ ▶ para elegir la opción correcta de cada campo.', 'Use ◀ ▶ to choose the correct option for each field.', 'Use ◀ ▶ para escolher a opção correta de cada campo.'), { size: 26, color: 0xa3a3a3, x: 100, y: 104 }));
     this.rows = fields.map((f, i) => {
       const y = 150 + i * 92;
       const row = new Container();
@@ -626,9 +626,9 @@ export class ReportForm extends Container {
       this.addChild(row);
       return row;
     });
-    const ok = new PixelButton(L('Enviar al SOC', 'Send to SOC'), { w: 260, h: 52, size: 28, color: C.green, onClick: () => onSubmit([...this.values]) });
+    const ok = new PixelButton(L('Enviar al SOC', 'Send to SOC', 'Enviar ao SOC'), { w: 260, h: 52, size: 28, color: C.green, onClick: () => onSubmit([...this.values]) });
     ok.position.set(740, 614);
-    const close = new PixelButton(L('Cerrar', 'Close'), { w: 160, h: 52, size: 28, onClick: () => onClose() });
+    const close = new PixelButton(L('Cerrar', 'Close', 'Fechar'), { w: 160, h: 52, size: 28, onClick: () => onClose() });
     close.position.set(1020, 614);
     this.addChild(ok, close);
     this.onClose = onClose;

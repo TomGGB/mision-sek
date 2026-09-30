@@ -37,7 +37,7 @@ Cada error resta tiempo. Al final recibes un rango de S a C, un resumen de 10 le
 - **Control (gamepad):** stick o cruceta para moverte, A interactuar, B volver, X escanear, Y pista, LB/RB correr o esquivar, Select mochila y Start pausa.
 - **Celular y tablet:** joystick flotante de 8 direcciones y botones grandes; aviso para girar el teléfono y pantalla completa horizontal en Android.
 
-**Idiomas:** español e inglés (botón ES/EN de la portada u Opciones). Los textos viven junto al código con `L('español', 'English')` (`src/i18n.js`) y el guion en `story.es.js` / `story.en.js`.
+**Idiomas:** español, inglés y portugués (Brasil), elegibles en el selector de la portada o en Opciones. Los textos viven junto al código con `L("español", "English", "português")` (`src/i18n.js`) y el guion en `story.es.js`, `story.en.js` y `story.pt.js`.
 
 **Escenas animadas:** la llegada al edificio SEK, el brote del ransomware en la oficina, la red restaurada al ganar y la red secuestrada si se acaba el tiempo (`cutscenes.js`); se saltan con Espacio o un toque.
 

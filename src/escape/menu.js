@@ -32,7 +32,7 @@ export class InventoryMenu extends Container {
     bg.stroke({ width: 1, color: 0xffffff, alpha: 0.03 });
     this.addChild(bg);
 
-    this.tabs = L(['OBJETOS', 'MISIONES'], ['ITEMS', 'MISSIONS']).map((t, i) => {
+    this.tabs = L(['OBJETOS', 'MISIONES'], ['ITEMS', 'MISSIONS'], ['OBJETOS', 'MISSÕES']).map((t, i) => {
       const c = new Container();
       c.eventMode = 'static';
       c.cursor = 'pointer';
@@ -54,14 +54,14 @@ export class InventoryMenu extends Container {
     const cbg = new Graphics();
     const drawClose = (on) => cbg.clear().rect(0, 0, 150, 52).fill(on ? 0x262626 : 0x171717).stroke({ width: 2, color: on ? SEK.green : 0x3a3a3a });
     drawClose(false);
-    close.addChild(cbg, ptxt(L('< VOLVER', '< BACK'), { size: 28, anchor: 0.5, x: 75, y: 26, spacing: 2 }));
+    close.addChild(cbg, ptxt(L('< VOLVER', '< BACK', '< VOLTAR'), { size: 28, anchor: 0.5, x: 75, y: 26, spacing: 2 }));
     close.on('pointerover', () => drawClose(true)).on('pointerout', () => drawClose(false));
     close.on('pointertap', () => {
       sfx.menu();
       this.onClose();
     });
     this.addChild(close);
-    this.addChild(ptxt(L('Tab: cambiar pestaña · Flechas: navegar · Esc / I: cerrar', 'Tab: switch tab · Arrows: navigate · Esc / I: close'), { size: 22, color: SEK.dim, anchor: [0.5, 0], x: W / 2, y: 92 }));
+    this.addChild(ptxt(L('Tab: cambiar pestaña · Flechas: navegar · Esc / I: cerrar', 'Tab: switch tab · Arrows: navigate · Esc / I: close', 'Tab: trocar aba · Setas: navegar · Esc / I: fechar'), { size: 22, color: SEK.dim, anchor: [0.5, 0], x: W / 2, y: 92 }));
 
     this.body = new Container();
     this.addChild(this.body);
@@ -69,7 +69,7 @@ export class InventoryMenu extends Container {
     const foot = new Graphics().rect(0, H - 56, W, 56).fill({ color: 0x111111, alpha: 0.95 }).rect(0, H - 56, W, 2).fill(SEK.green);
     this.addChild(foot);
     this.addChild(
-      ptxt(L(`⏱ ${stats.time}     ✗ Errores: ${stats.errors}     ★ Buenas prácticas: ${stats.bonus}/${stats.bonusMax}     ◆ Misiones completadas: ${quests.filter((q) => q.status === 'done').length}`, `⏱ ${stats.time}     ✗ Mistakes: ${stats.errors}     ★ Good practices: ${stats.bonus}/${stats.bonusMax}     ◆ Missions completed: ${quests.filter((q) => q.status === 'done').length}`), {
+      ptxt(L(`⏱ ${stats.time}     ✗ Errores: ${stats.errors}     ★ Buenas prácticas: ${stats.bonus}/${stats.bonusMax}     ◆ Misiones completadas: ${quests.filter((q) => q.status === 'done').length}`, `⏱ ${stats.time}     ✗ Mistakes: ${stats.errors}     ★ Good practices: ${stats.bonus}/${stats.bonusMax}     ◆ Missions completed: ${quests.filter((q) => q.status === 'done').length}`, `⏱ ${stats.time}     ✗ Erros: ${stats.errors}     ★ Boas práticas: ${stats.bonus}/${stats.bonusMax}     ◆ Missões concluídas: ${quests.filter((q) => q.status === 'done').length}`), {
         size: 28,
         color: SEK.text,
         anchor: [0.5, 0.5],
@@ -102,7 +102,7 @@ export class InventoryMenu extends Container {
     const b = this.body;
     const panel = rpgWindow(600, 440);
     panel.position.set(60, 140);
-    b.addChild(panel, ptxt(L('MOCHILA', 'BACKPACK'), { size: 26, color: SEK.green, x: 88, y: 156, spacing: 3 }));
+    b.addChild(panel, ptxt(L('MOCHILA', 'BACKPACK', 'MOCHILA'), { size: 26, color: SEK.green, x: 88, y: 156, spacing: 3 }));
     this.slotGfx = [];
     for (let i = 0; i < SLOTS; i++) {
       const x = 88 + (i % 4) * 138;
@@ -133,7 +133,7 @@ export class InventoryMenu extends Container {
     b.addChild(info);
     const id = this.items[this.sel];
     if (!id) {
-      b.addChild(ptxt(this.items.length ? L('Selecciona un objeto.', 'Select an item.') : L('Tu mochila está vacía.\nExplora y revisa todo con E.', 'Your backpack is empty.\nExplore and check everything with E.'), { size: 32, color: SEK.dim, x: 720, y: 200, lineHeight: 34 }));
+      b.addChild(ptxt(this.items.length ? L('Selecciona un objeto.', 'Select an item.', 'Selecione um objeto.') : L('Tu mochila está vacía.\nExplora y revisa todo con E.', 'Your backpack is empty.\nExplore and check everything with E.', 'Sua mochila está vazia.\nExplore e examine tudo com E.'), { size: 32, color: SEK.dim, x: 720, y: 200, lineHeight: 34 }));
       return;
     }
     const [name, desc] = ITEM_INFO[id];
@@ -167,7 +167,7 @@ export class InventoryMenu extends Container {
       b.addChild(ptxt(title, { size: 24, color: SEK.green, x: 88, y, spacing: 3 }));
       y += 32;
       if (!list.length) {
-        b.addChild(ptxt(L('— por descubrir —', '— to be discovered —'), { size: 24, color: 0x5a5a5a, x: 100, y }));
+        b.addChild(ptxt(L('— por descubrir —', '— to be discovered —', '— a descobrir —'), { size: 24, color: 0x5a5a5a, x: 100, y }));
         y += 32;
       }
       for (const q of list) {
@@ -176,8 +176,8 @@ export class InventoryMenu extends Container {
       }
       y += 10;
     };
-    section(L('◆ PRINCIPALES', '◆ MAIN'), this.quests.filter((q) => q.main));
-    section(L('◇ SECUNDARIAS', '◇ SIDE'), this.quests.filter((q) => !q.main));
+    section(L('◆ PRINCIPALES', '◆ MAIN', '◆ PRINCIPAIS'), this.quests.filter((q) => q.main));
+    section(L('◇ SECUNDARIAS', '◇ SIDE', '◇ SECUNDÁRIAS'), this.quests.filter((q) => !q.main));
     this.qsel = Math.min(this.qsel, Math.max(0, rows.length - 1));
     rows.forEach(({ q, y: ry }, i) => {
       const icon = q.status === 'done' ? '✓' : q.status === 'failed' ? '✗' : q.main ? '◆' : '◇';
@@ -201,10 +201,10 @@ export class InventoryMenu extends Container {
     b.addChild(info);
     const q = rows[this.qsel]?.q;
     if (!q) {
-      b.addChild(ptxt(L('Aún no descubres ninguna misión.\nHabla con la gente y explora.', 'You have not found any missions yet.\nTalk to people and explore.'), { size: 30, color: SEK.dim, x: 720, y: 180, lineHeight: 32 }));
+      b.addChild(ptxt(L('Aún no descubres ninguna misión.\nHabla con la gente y explora.', 'You have not found any missions yet.\nTalk to people and explore.', 'Você ainda não encontrou nenhuma missão.\nConverse com as pessoas e explore.'), { size: 30, color: SEK.dim, x: 720, y: 180, lineHeight: 32 }));
       return;
     }
-    b.addChild(ptxt(q.main ? L('MISIÓN PRINCIPAL', 'MAIN MISSION') : L('MISIÓN SECUNDARIA', 'SIDE MISSION'), { size: 22, color: SEK.green, x: 720, y: 156, spacing: 3 }));
+    b.addChild(ptxt(q.main ? L('MISIÓN PRINCIPAL', 'MAIN MISSION', 'MISSÃO PRINCIPAL') : L('MISIÓN SECUNDARIA', 'SIDE MISSION', 'MISSÃO SECUNDÁRIA'), { size: 22, color: SEK.green, x: 720, y: 156, spacing: 3 }));
     b.addChild(txt(q.title, { font: PIXEL, size: 42, color: SEK.text, x: 720, y: 186, wrap: 490, lineHeight: 40 }));
     const desc = ptxt(q.desc, { size: 30, color: 0xd4d4d4, x: 720, y: 290, wrap: 480, lineHeight: 32 });
     b.addChild(desc);
@@ -218,7 +218,7 @@ export class InventoryMenu extends Container {
       b.addChild(box, t);
       sy += t.height + 4;
     }
-    const st = { active: [L('EN CURSO', 'IN PROGRESS'), SEK.green], done: [L('COMPLETADA', 'COMPLETED'), SEK.lime], failed: [L('RESUELTA CON ERRORES', 'SOLVED WITH ERRORS'), 0xf87171] }[q.status];
+    const st = { active: [L('EN CURSO', 'IN PROGRESS', 'EM ANDAMENTO'), SEK.green], done: [L('COMPLETADA', 'COMPLETED', 'CONCLUÍDA'), SEK.lime], failed: [L('RESUELTA CON ERRORES', 'SOLVED WITH ERRORS', 'RESOLVIDA COM ERROS'), 0xf87171] }[q.status];
     b.addChild(new Graphics().rect(720, 560, 280, 36).fill({ color: st[1], alpha: 0.15 }).rect(720, 560, 4, 36).fill(st[1]));
     b.addChild(ptxt(st[0], { size: 26, color: st[1], x: 736, y: 564, spacing: 2 }));
   }

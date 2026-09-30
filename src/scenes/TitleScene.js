@@ -12,7 +12,8 @@ import { EscapeScene } from '../escape/EscapeScene.js';
 import { loadGame, clearGame } from '../escape/save.js';
 import { OptionsPanel } from '../escape/options.js';
 import { MAPS } from '../escape/maps.js';
-import { L, setLang } from '../i18n.js';
+import { L } from '../i18n.js';
+import { LangSelect } from '../escape/langselect.js';
 import { settings } from '../settings.js';
 
 const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -46,21 +47,21 @@ export class TitleScene extends Container {
     this.addChild(lock);
     this.addChild(ptxt('Security\nEcosystem\nKnowledge', { size: 16, color: SEK.text, x: 72 + lock.width + 10, y: 24, lineHeight: 13 }));
     [
-      [L('Cómo jugar', 'How to play'), () => this.showControls()],
-      [L('Glosario', 'Glossary'), () => this.showGlossary()],
-      [L('Créditos', 'Credits'), () => this.showCredits()],
+      [L('Cómo jugar', 'How to play', 'Como jogar'), () => this.showControls()],
+      [L('Glosario', 'Glossary', 'Glossário'), () => this.showGlossary()],
+      [L('Créditos', 'Credits', 'Créditos'), () => this.showCredits()],
     ].forEach(([t, fn], i) => this.addChild(this.navLink(t, 520 + i * 150, 28, fn)));
     this.addChild(this.langToggle());
-    const play = new PixelButton(L('Jugar', 'Play'), { w: 130, h: 44, size: 26, primary: true, onClick: () => this.start() });
+    const play = new PixelButton(L('Jugar', 'Play', 'Jogar'), { w: 130, h: 44, size: 26, primary: true, onClick: () => this.start() });
     play.position.set(1090, 20);
     this.addChild(play);
 
     // Titular
     this.addChild(ptxt('CYBER RESILIENCE, ENGINEERED', { size: 24, color: SEK.green, x: 80, y: 176, spacing: 4 }));
-    this.addChild(txt(L('Misión SEK:', 'SEK Mission:'), { font: PIXEL, size: 104, color: SEK.text, x: 76, y: 196 }));
-    this.addChild(txt(L('Contrarreloj', 'Countdown'), { font: PIXEL, size: 104, color: SEK.green, x: 76, y: 280, shadow: SEK.green }));
+    this.addChild(txt(L('Misión SEK:', 'SEK Mission:', 'Missão SEK:'), { font: PIXEL, size: L(104, 104, 92), color: SEK.text, x: 76, y: 196 }));
+    this.addChild(txt(L('Contrarreloj', 'Countdown', 'Contra o Relógio'), { font: PIXEL, size: L(104, 104, 92), color: SEK.green, x: 76, y: 280, shadow: SEK.green }));
     this.addChild(
-      ptxt(L('Escaperoom virtual de ciberseguridad. Tienes 15 minutos para descubrir qué está pasando en las oficinas de SEK... antes de que sea tarde.', 'A virtual cybersecurity escape room. You have 15 minutes to find out what is happening in the SEK offices... before it is too late.'), {
+      ptxt(L('Escaperoom virtual de ciberseguridad. Tienes 15 minutos para descubrir qué está pasando en las oficinas de SEK... antes de que sea tarde.', 'A virtual cybersecurity escape room. You have 15 minutes to find out what is happening in the SEK offices... before it is too late.', 'Escape room virtual de cibersegurança. Você tem 15 minutos para descobrir o que está acontecendo nos escritórios da SEK... antes que seja tarde.'), {
         size: 28,
         color: 0xd4d4d4,
         x: 80,
@@ -73,11 +74,11 @@ export class TitleScene extends Container {
     // Botones principales
     this.save = loadGame();
     this.buttons = [];
-    if (this.save) this.buttons.push(new PixelButton(L('Continuar', 'Continue'), { w: 200, h: 62, size: 32, primary: true, onClick: () => this.continueGame() }));
+    if (this.save) this.buttons.push(new PixelButton(L('Continuar', 'Continue', 'Continuar'), { w: 200, h: 62, size: 32, primary: true, onClick: () => this.continueGame() }));
     this.buttons.push(
-      new PixelButton(L('Nueva partida', 'New game'), { w: 220, h: 62, size: 32, primary: !this.save, onClick: () => this.newGame() }),
-      new PixelButton(L('Récords', 'Records'), { w: 140, h: 62, size: 30, onClick: () => this.showRecords() }),
-      new PixelButton(L('Opciones', 'Options'), { w: 140, h: 62, size: 30, onClick: () => this.showOptions() })
+      new PixelButton(L('Nueva partida', 'New game', 'Novo jogo'), { w: 220, h: 62, size: 32, primary: !this.save, onClick: () => this.newGame() }),
+      new PixelButton(L('Récords', 'Records', 'Recordes'), { w: 140, h: 62, size: 30, onClick: () => this.showRecords() }),
+      new PixelButton(L('Opciones', 'Options', 'Opções'), { w: 140, h: 62, size: 30, onClick: () => this.showOptions() })
     );
     let bx = 80;
     for (const b of this.buttons) {
@@ -87,7 +88,7 @@ export class TitleScene extends Container {
     }
     if (this.save) {
       const room = MAPS[this.save.mapId]?.name ?? '';
-      this.addChild(ptxt(L(`💾 Partida guardada · ${room} · quedan ${fmt(this.save.timeLeft)}`, `💾 Saved game · ${room} · ${fmt(this.save.timeLeft)} left`), { size: 22, color: SEK.green, x: 80, y: 590 }));
+      this.addChild(ptxt(L(`💾 Partida guardada · ${room} · quedan ${fmt(this.save.timeLeft)}`, `💾 Saved game · ${room} · ${fmt(this.save.timeLeft)} left`, `💾 Jogo salvo · ${room} · restam ${fmt(this.save.timeLeft)}`), { size: 22, color: SEK.green, x: 80, y: 590 }));
     }
     this.sel = 0;
     this.focus = new Graphics();
@@ -96,9 +97,9 @@ export class TitleScene extends Container {
     // Aviso de audífonos
     const phones = new Graphics().arc(0, 0, 16, Math.PI, 0).stroke({ width: 4, color: SEK.dim }).rect(-20, -2, 9, 18).fill(SEK.dim).rect(11, -2, 9, 18).fill(SEK.dim);
     phones.position.set(100, 640);
-    this.addChild(phones, ptxt(L('Utiliza audífonos: la música cambia según lo que pase en el juego.', 'Use headphones: the music changes with what happens in the game.'), { size: 26, color: SEK.dim, x: 132, y: 628 }));
-    this.addChild(ptxt(L('© SEK · Programa de concientización en ciberseguridad', '© SEK · Cybersecurity awareness program'), { size: 20, color: 0x5a5a5a, anchor: [1, 0], x: W - 40, y: H - 36 }));
-    this.pressAny = ptxt(L('♪ Presiona cualquier tecla para activar la música', '♪ Press any key to turn on the music'), { size: 22, color: SEK.green, anchor: [1, 0], x: W - 40, y: 100 });
+    this.addChild(phones, ptxt(L('Utiliza audífonos: la música cambia según lo que pase en el juego.', 'Use headphones: the music changes with what happens in the game.', 'Use fones de ouvido: a música muda conforme o que acontece no jogo.'), { size: 26, color: SEK.dim, x: 132, y: 628 }));
+    this.addChild(ptxt(L('© SEK · Programa de concientización en ciberseguridad', '© SEK · Cybersecurity awareness program', '© SEK · Programa de conscientização em cibersegurança'), { size: 20, color: 0x5a5a5a, anchor: [1, 0], x: W - 40, y: H - 36 }));
+    this.pressAny = ptxt(L('♪ Presiona cualquier tecla para activar la música', '♪ Press any key to turn on the music', '♪ Pressione qualquer tecla para ativar a música'), { size: 22, color: SEK.green, anchor: [1, 0], x: W - 40, y: 100 });
     this.addChild(this.pressAny);
 
     // Música: los navegadores exigen un gesto del usuario para reproducir audio
@@ -145,33 +146,12 @@ export class TitleScene extends Container {
     sfx.hover();
   }
 
-  /** Píldora de idioma (ES / EN): alterna el idioma y recarga. */
+  /** Selector de idioma desplegable (Español / English / Português). */
   langToggle() {
-    const c = new Container();
-    const pill = new Graphics();
-    const draw = (hover) =>
-      pill.clear().roundRect(0, 0, 70, 40, 20).fill({ color: SEK.green, alpha: hover ? 0.15 : 0 }).stroke({ width: 1, color: hover ? SEK.green : 0xffffff, alpha: hover ? 0.9 : 0.25 });
-    draw(false);
-    const t = ptxt(settings.lang === 'en' ? 'EN' : 'ES', { size: 24, anchor: 0.5, x: 35, y: 20 });
-    c.addChild(pill, t);
-    c.position.set(1010, 22);
-    c.eventMode = 'static';
-    c.cursor = 'pointer';
-    c.hitArea = new Rectangle(0, 0, 70, 40);
-    c.on('pointerover', () => {
-      draw(true);
-      t.style.fill = SEK.green;
-      sfx.hover();
-    });
-    c.on('pointerout', () => {
-      draw(false);
-      t.style.fill = SEK.text;
-    });
-    c.on('pointertap', () => {
-      sfx.click();
-      setLang(settings.lang === 'en' ? 'es' : 'en');
-    });
-    return c;
+    const sel = new LangSelect({ width: 70, listWidth: 210 });
+    sel.position.set(1010, 22);
+    this.langSel = sel;
+    return sel;
   }
 
   navLink(label, x, y, onClick) {
@@ -214,7 +194,7 @@ export class TitleScene extends Container {
     win.eventMode = 'static';
     c.addChild(win, ptxt(title, { size: 30, color: SEK.green, x: x + 32, y: y + 22, spacing: 4 }));
     build(c, x + 32, y + 70, w - 64);
-    const close = new PixelButton(L('Volver', 'Back'), { w: 150, h: 46, size: 26, onClick: () => this.closePanel() });
+    const close = new PixelButton(L('Volver', 'Back', 'Voltar'), { w: 150, h: 46, size: 26, onClick: () => this.closePanel() });
     close.position.set(x + w - 182, y + h - 66);
     c.addChild(close);
     this.panel = c;
@@ -234,14 +214,14 @@ export class TitleScene extends Container {
       c.addChild(new Graphics().rect(x, y, w, 44).fill(0x222222).rect(x, y + 38, w, 6).fill(0x111111).rect(x + 1, y + 1, w - 2, 42).stroke({ width: 2, color: 0xffffff, alpha: 0.25 }));
       c.addChild(ptxt(label, { size: 24, anchor: 0.5, x: x + w / 2, y: y + 20 }));
     };
-    this.openPanel(L('CÓMO JUGAR', 'HOW TO PLAY'), 900, 560, (c, x, y) => {
+    this.openPanel(L('CÓMO JUGAR', 'HOW TO PLAY', 'COMO JOGAR'), 900, 560, (c, x, y) => {
       const rows = [
-        [['W', 'A', 'S', 'D'], L('Moverte (también con las flechas)', 'Move (arrow keys work too)')],
-        [['E', L('ESPACIO', 'SPACE')], L('Interactuar, hablar y avanzar diálogos', 'Interact, talk and advance dialogue')],
-        [['TAB', 'I'], L('Abrir tus objetos y el diario de misiones', 'Open your items and the mission log')],
-        [['H'], L('Mostrar una pista si estás atascado', 'Show a hint if you are stuck')],
-        [['ESC'], L('Pausa', 'Pause')],
-        [[L('ESPACIO', 'SPACE')], L('En la red: golpe antivirus contra el malware', 'In the network: antivirus strike on malware')],
+        [['W', 'A', 'S', 'D'], L('Moverte (también con las flechas)', 'Move (arrow keys work too)', 'Mover-se (também com as setas)')],
+        [['E', L('ESPACIO', 'SPACE', 'ESPAÇO')], L('Interactuar, hablar y avanzar diálogos', 'Interact, talk and advance dialogue', 'Interagir, conversar e avançar diálogos')],
+        [['TAB', 'I'], L('Abrir tus objetos y el diario de misiones', 'Open your items and the mission log', 'Abrir seus objetos e o diário de missões')],
+        [['H'], L('Mostrar una pista si estás atascado', 'Show a hint if you are stuck', 'Mostrar uma dica se estiver travado')],
+        [['ESC'], L('Pausa', 'Pause', 'Pausa')],
+        [[L('ESPACIO', 'SPACE', 'ESPAÇO')], L('En la red: golpe antivirus contra el malware', 'In the network: antivirus strike on malware', 'Na rede: ataque antivírus contra o malware')],
       ];
       rows.forEach(([keys, desc], i) => {
         let kx = x;
@@ -252,12 +232,12 @@ export class TitleScene extends Container {
         }
         c.addChild(ptxt(desc, { size: 28, color: 0xd4d4d4, x: x + 300, y: y + 8 + i * 62 }));
       });
-      c.addChild(ptxt(L('Las misiones aparecen a medida que exploras. Cada error resta tiempo; cada buena práctica lo suma.', 'Missions appear as you explore. Every mistake costs time; every good practice adds time.'), { size: 24, color: SEK.dim, x, y: y + 386, wrap: 820 }));
+      c.addChild(ptxt(L('Las misiones aparecen a medida que exploras. Cada error resta tiempo; cada buena práctica lo suma.', 'Missions appear as you explore. Every mistake costs time; every good practice adds time.', 'As missões aparecem conforme você explora. Cada erro tira tempo; cada boa prática soma tempo.'), { size: 24, color: SEK.dim, x, y: y + 386, wrap: 820 }));
     });
   }
 
   showGlossary() {
-    this.openPanel(L('GLOSARIO DE CIBERSEGURIDAD', 'CYBERSECURITY GLOSSARY'), 1100, 600, (c, x, y) => {
+    this.openPanel(L('GLOSARIO DE CIBERSEGURIDAD', 'CYBERSECURITY GLOSSARY', 'GLOSSÁRIO DE CIBERSEGURANÇA'), 1100, 600, (c, x, y) => {
       GLOSSARY.forEach(([term, def], i) => {
         const cx = x + (i % 2) * 520;
         const cy = y + Math.floor(i / 2) * 72;
@@ -268,7 +248,7 @@ export class TitleScene extends Container {
   }
 
   showCredits() {
-    this.openPanel(L('CRÉDITOS', 'CREDITS'), 760, 440, (c, x, y, w) => {
+    this.openPanel(L('CRÉDITOS', 'CREDITS', 'CRÉDITOS'), 760, 440, (c, x, y, w) => {
       const lock = new Sprite(lockupTex(2));
       lock.position.set(x + w / 2 - lock.width / 2, y);
       c.addChild(lock);
@@ -281,12 +261,12 @@ export class TitleScene extends Container {
 
   showRecords() {
     const recs = loadRecords();
-    this.openPanel(L('RÉCORDS', 'RECORDS'), 820, 520, (c, x, y) => {
+    this.openPanel(L('RÉCORDS', 'RECORDS', 'RECORDES'), 820, 520, (c, x, y) => {
       if (!recs.length) {
-        c.addChild(ptxt(L('Todavía no hay récords.\n¡Completa la misión para registrar tu primer tiempo!', 'No records yet.\nComplete the mission to log your first time!'), { size: 30, color: SEK.dim, x, y: y + 20, lineHeight: 34 }));
+        c.addChild(ptxt(L('Todavía no hay récords.\n¡Completa la misión para registrar tu primer tiempo!', 'No records yet.\nComplete the mission to log your first time!', 'Ainda não há recordes.\nConclua a missão para registrar seu primeiro tempo!'), { size: 30, color: SEK.dim, x, y: y + 20, lineHeight: 34 }));
         return;
       }
-      L(['#', 'RANGO', 'TIEMPO RESTANTE', 'ERRORES', '★', 'FECHA'], ['#', 'RANK', 'TIME LEFT', 'ERRORS', '★', 'DATE']).forEach((h, i) => c.addChild(ptxt(h, { size: 22, color: SEK.green, x: x + [0, 50, 170, 390, 520, 580][i], y, spacing: 2 })));
+      L(['#', 'RANGO', 'TIEMPO RESTANTE', 'ERRORES', '★', 'FECHA'], ['#', 'RANK', 'TIME LEFT', 'ERRORS', '★', 'DATE'], ['#', 'RANK', 'TEMPO RESTANTE', 'ERROS', '★', 'DATA']).forEach((h, i) => c.addChild(ptxt(h, { size: 22, color: SEK.green, x: x + [0, 50, 170, 390, 520, 580][i], y, spacing: 2 })));
       recs.forEach((r, i) => {
         const ry = y + 44 + i * 52;
         if (i === 0) c.addChild(new Graphics().rect(x - 12, ry - 6, 780, 44).fill({ color: SEK.green, alpha: 0.12 }));
@@ -311,9 +291,9 @@ export class TitleScene extends Container {
   /** Nueva partida: si hay una guardada, pide confirmación antes de borrarla. */
   newGame() {
     if (!this.save) return this.start();
-    const c = this.openPanel(L('¿EMPEZAR DE CERO?', 'START OVER?'), 620, 280, (c, x, y) => {
-      c.addChild(ptxt(L('Se perderá la partida guardada. ¿Quieres comenzar una nueva misión?', 'Your saved game will be lost. Do you want to start a new mission?'), { size: 28, color: 0xd4d4d4, x, y, wrap: 556, lineHeight: 30 }));
-      const yes = new PixelButton(L('Sí, empezar', 'Yes, start'), { w: 200, h: 50, size: 28, primary: true, onClick: () => {
+    const c = this.openPanel(L('¿EMPEZAR DE CERO?', 'START OVER?', 'COMEÇAR DO ZERO?'), 620, 280, (c, x, y) => {
+      c.addChild(ptxt(L('Se perderá la partida guardada. ¿Quieres comenzar una nueva misión?', 'Your saved game will be lost. Do you want to start a new mission?', 'O jogo salvo será perdido. Quer começar uma nova missão?'), { size: 28, color: 0xd4d4d4, x, y, wrap: 556, lineHeight: 30 }));
+      const yes = new PixelButton(L('Sí, empezar', 'Yes, start', 'Sim, começar'), { w: 200, h: 50, size: 28, primary: true, onClick: () => {
         clearGame();
         this.start();
       } });

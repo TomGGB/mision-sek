@@ -40,7 +40,7 @@ class Cutscene extends Container {
     this.addChild(this.bars);
     this.caption = ptxt('', { size: 34, color: SEK.text, anchor: 0.5, x: W / 2, y: H - bottom / 2 });
     this.addChild(this.caption);
-    this.addChild(ptxt(L('ESPACIO · SALTAR', 'SPACE · SKIP'), { size: 20, color: SEK.dim, anchor: [1, 0.5], x: W - 24, y: 30, spacing: 2 }));
+    this.addChild(ptxt(L('ESPACIO · SALTAR', 'SPACE · SKIP', 'ESPAÇO · PULAR'), { size: 20, color: SEK.dim, anchor: [1, 0.5], x: W - 24, y: 30, spacing: 2 }));
     this.fade = new Graphics().rect(0, 0, W, H).fill(0x000000);
     this.addChild(this.fade);
     this.on('pointertap', () => this.finish());
@@ -272,8 +272,8 @@ export class ArrivalCutscene extends Cutscene {
     this.car.position.set(720, 352);
     w.addChild(this.car);
 
-    this.say(0.6, 4.4, L('Lunes · 08:55 · Santiago de Chile', 'Monday · 08:55 · Santiago, Chile'));
-    this.say(4.6, 9.6, L('Tu primer día en SEK como analista de ciberseguridad...', 'Your first day at SEK as a cybersecurity analyst...'));
+    this.say(0.6, 4.4, L('Lunes · 08:55 · Santiago de Chile', 'Monday · 08:55 · Santiago, Chile', 'Segunda-feira · 08:55 · Santiago do Chile'));
+    this.say(4.6, 9.6, L('Tu primer día en SEK como analista de ciberseguridad...', 'Your first day at SEK as a cybersecurity analyst...', 'Seu primeiro dia na SEK como analista de cibersegurança...'));
     this.at(1.4, () => noise(1.2, 0.03, 'lowpass', 500));
     this.at(6.3, () => sfx.door());
     this.stepT = 0;
@@ -334,9 +334,9 @@ export class OutbreakCutscene extends Cutscene {
     scr.addChild(g);
     scr.addChild(ptxt('SEK MAIL', { size: 24, color: SEK.green, x: 14, y: 5, spacing: 2 }));
     scr.addChild(ptxt('08:59', { size: 24, color: SEK.dim, anchor: [1, 0], x: 642, y: 5 }));
-    scr.addChild(ptxt(L('De: facturacion@proveedor-sek.co', 'From: billing@proveedor-sek.co'), { size: 24, color: SEK.text, x: 210, y: 52 }));
-    scr.addChild(ptxt(L('Asunto: URGENTE · Factura impaga', 'Subject: URGENT · Unpaid invoice'), { size: 24, color: 0xffd23f, x: 210, y: 84 }));
-    scr.addChild(ptxt(L('Para: pedro.soto@sek.io', 'To: pedro.soto@sek.io'), { size: 22, color: SEK.dim, x: 210, y: 116 }));
+    scr.addChild(ptxt(L('De: facturacion@proveedor-sek.co', 'From: billing@proveedor-sek.co', 'De: faturamento@proveedor-sek.co'), { size: 24, color: SEK.text, x: 210, y: 52 }));
+    scr.addChild(ptxt(L('Asunto: URGENTE · Factura impaga', 'Subject: URGENT · Unpaid invoice', 'Assunto: URGENTE · Fatura em aberto'), { size: 24, color: 0xffd23f, x: 210, y: 84 }));
+    scr.addChild(ptxt(L('Para: pedro.soto@sek.io', 'To: pedro.soto@sek.io', 'Para: pedro.soto@sek.io'), { size: 22, color: SEK.dim, x: 210, y: 116 }));
     this.chip = new Graphics();
     this.chip.position.set(210, 300);
     scr.addChild(this.chip);
@@ -358,7 +358,7 @@ export class OutbreakCutscene extends Cutscene {
     this.loading.visible = false;
     const lb = new Graphics().rect(178, 160, 300, 80).fill(0x171717).stroke({ width: 2, color: SEK.green });
     this.bar = new Graphics();
-    this.loading.addChild(lb, ptxt(L('Abriendo documento...', 'Opening document...'), { size: 24, color: SEK.text, x: 196, y: 170 }), this.bar);
+    this.loading.addChild(lb, ptxt(L('Abriendo documento...', 'Opening document...', 'Abrindo documento...'), { size: 24, color: SEK.text, x: 196, y: 170 }), this.bar);
     scr.addChild(this.loading);
     // pantalla de rescate
     this.ransom = new Container();
@@ -369,8 +369,8 @@ export class OutbreakCutscene extends Cutscene {
     rg.rect(78, 110, 16, 60).fill(0xff4d6d).rect(146, 110, 16, 60).fill(0xff4d6d).rect(78, 100, 84, 16).fill(0xff4d6d);
     rg.rect(60, 160, 120, 100).fill(0xff4d6d).rect(110, 190, 20, 40).fill(0x3a0610);
     this.ransom.addChild(rg);
-    this.ransom.addChild(ptxt(L('¡TUS ARCHIVOS\nHAN SIDO CIFRADOS!', 'YOUR FILES HAVE\nBEEN ENCRYPTED!'), { size: 46, color: 0xffd6dc, x: 220, y: 80, lineHeight: 46 }));
-    this.ransom.addChild(ptxt(L('Paga 5 BTC antes de que el\ntiempo se agote o los perderás.', 'Pay 5 BTC before time runs\nout or you will lose them.'), { size: 26, color: 0xff8fa3, x: 220, y: 190, lineHeight: 28 }));
+    this.ransom.addChild(ptxt(L('¡TUS ARCHIVOS\nHAN SIDO CIFRADOS!', 'YOUR FILES HAVE\nBEEN ENCRYPTED!', 'SEUS ARQUIVOS\nFORAM CIFRADOS!'), { size: 46, color: 0xffd6dc, x: 220, y: 80, lineHeight: 46 }));
+    this.ransom.addChild(ptxt(L('Paga 5 BTC antes de que el\ntiempo se agote o los perderás.', 'Pay 5 BTC before time runs\nout or you will lose them.', 'Pague 5 BTC antes que o\ntempo acabe ou vai perdê-los.'), { size: 26, color: 0xff8fa3, x: 220, y: 190, lineHeight: 28 }));
     this.timer = ptxt('71:59:59', { size: 64, color: 0xff4d6d, x: 220, y: 262 });
     this.ransom.addChild(this.timer);
     scr.addChild(this.ransom);
@@ -405,9 +405,9 @@ export class OutbreakCutscene extends Cutscene {
     this.office.addChild(this.red);
     w.addChild(this.office);
 
-    this.say(0.6, 2.6, L('08:59 · PC de Pedro, oficina de SEK', "08:59 · Pedro's PC, SEK office"));
-    this.say(2.8, 5.2, L('Un clic en un adjunto malicioso bastó.', 'One click on a malicious attachment was enough.'));
-    this.say(5.6, 10.2, L('En segundos, el ransomware salta de equipo en equipo...', 'Within seconds, the ransomware jumps from PC to PC...'));
+    this.say(0.6, 2.6, L('08:59 · PC de Pedro, oficina de SEK', "08:59 · Pedro's PC, SEK office", '08:59 · PC do Pedro, escritório da SEK'));
+    this.say(2.8, 5.2, L('Un clic en un adjunto malicioso bastó.', 'One click on a malicious attachment was enough.', 'Bastou um clique em um anexo malicioso.'));
+    this.say(5.6, 10.2, L('En segundos, el ransomware salta de equipo en equipo...', 'Within seconds, the ransomware jumps from PC to PC...', 'Em segundos, o ransomware pula de PC em PC...'));
     this.at(2.7, () => sfx.click());
     this.at(3.6, () => noise(0.6, 0.06, 'bandpass', 1800));
     this.at(4.2, () => {
@@ -501,8 +501,8 @@ export class VictoryCutscene extends Cutscene {
     this.screen.addChild(this.logo);
     this.shine = new Graphics();
     this.screen.addChild(this.shine);
-    this.say(0.6, 3.6, L('Equipos aislados. Respaldo restaurado. Informe enviado.', 'PCs isolated. Backup restored. Report sent.'));
-    this.say(3.9, 7.6, L('La red de SEK vuelve a estar a salvo.', "SEK's network is safe again."));
+    this.say(0.6, 3.6, L('Equipos aislados. Respaldo restaurado. Informe enviado.', 'PCs isolated. Backup restored. Report sent.', 'PCs isolados. Backup restaurado. Relatório enviado.'));
+    this.say(3.9, 7.6, L('La red de SEK vuelve a estar a salvo.', "SEK's network is safe again.", 'A rede da SEK está a salvo de novo.'));
     this.at(3.8, () => sfx.win());
   }
 
@@ -576,16 +576,16 @@ export class DefeatCutscene extends Cutscene {
     this.logo.anchor.set(0.5);
     this.logo.position.set(W / 2, 250);
     this.hostage.addChild(this.logo);
-    this.hostage.addChild(ptxt(L('RED DE SEK CIFRADA', "SEK'S NETWORK ENCRYPTED"), { size: 44, color: 0xff4d6d, anchor: 0.5, x: W / 2, y: 420, spacing: 4 }));
+    this.hostage.addChild(ptxt(L('RED DE SEK CIFRADA', "SEK'S NETWORK ENCRYPTED", 'REDE DA SEK CRIPTOGRAFADA'), { size: 44, color: 0xff4d6d, anchor: 0.5, x: W / 2, y: 420, spacing: 4 }));
     this.files = ptxt('', { size: 24, color: 0x8a2a3a, anchor: 0.5, x: W / 2, y: 470 });
     this.hostage.addChild(this.files);
     this.glitch = new Graphics();
     this.hostage.addChild(this.glitch);
     this.screen.addChild(this.hostage);
 
-    this.say(0.6, 3.0, L('00:00 · El tiempo se agotó.', '00:00 · Time ran out.'));
-    this.say(3.2, 5.8, L('El ransomware cifró toda la red de SEK.', "The ransomware encrypted SEK's entire network."));
-    this.say(6.2, 9.6, L('Correos, respaldos y datos de clientes... todo quedó secuestrado.', 'Email, backups and client data... all held hostage.'));
+    this.say(0.6, 3.0, L('00:00 · El tiempo se agotó.', '00:00 · Time ran out.', '00:00 · O tempo acabou.'));
+    this.say(3.2, 5.8, L('El ransomware cifró toda la red de SEK.', "The ransomware encrypted SEK's entire network.", 'O ransomware criptografou toda a rede da SEK.'));
+    this.say(6.2, 9.6, L('Correos, respaldos y datos de clientes... todo quedó secuestrado.', 'Email, backups and client data... all held hostage.', 'E-mails, backups e dados de clientes... tudo sequestrado.'));
     this.at(0.3, () => sfx.alarm());
     this.at(1.6, () => sfx.alarm());
     this.at(3.2, () => tone(220, 0.9, 'sawtooth', 0.05, -180));
@@ -621,7 +621,7 @@ export class DefeatCutscene extends Cutscene {
       }
       const names = ['clientes.xlsx', 'respaldo_07-00.bak', 'correo.pst', 'contratos.pdf', 'nomina.csv', 'proyectos.zip'];
       const n = names[Math.floor(t * 6) % names.length];
-      this.files.text = L(`cifrando ${n}.locked ...`, `encrypting ${n}.locked ...`);
+      this.files.text = L(`cifrando ${n}.locked ...`, `encrypting ${n}.locked ...`, `criptografando ${n}.locked ...`);
     }
   }
 }

@@ -28,7 +28,7 @@ const RACKS = [
 const NODES = [
   { x: 170, y: 262, name: 'PC-PEDRO', mac: '3C:52:82:4B:10:A7' },
   { x: 1110, y: 262, name: 'PC-CAMILA', mac: '3C:52:82:77:C2:05' },
-  { x: 640, y: 628, name: L('???  (ala Gerencia)', '???  (Mgmt wing)'), mac: '3C:52:82:1F:9A:3F' },
+  { x: 640, y: 628, name: L('???  (ala Gerencia)', '???  (Mgmt wing)', '???  (ala Gerência)'), mac: '3C:52:82:1F:9A:3F' },
 ];
 const GUARDS = [
   ['worm', 'worm', 'trojan'],
@@ -358,7 +358,7 @@ export class NetDungeon extends Container {
       c.spr = new Sprite(nodeFrames('locked')[0]);
       c.spr.anchor.set(0.5, 1);
       c.spr.y = 8;
-      c.label = ptxt(L('PROTEGIDO', 'PROTECTED'), { size: 22, color: 0xff4d6d, anchor: 0.5, y: -104 });
+      c.label = ptxt(L('PROTEGIDO', 'PROTECTED', 'PROTEGIDO'), { size: 22, color: 0xff4d6d, anchor: 0.5, y: -104 });
       c.addChild(c.spr, c.shield, c.ring, c.label);
       this.world.addChild(c);
       this.solids.push({ x: n.x - 26, y: n.y - 22, w: 52, h: 26 });
@@ -469,7 +469,7 @@ export class NetDungeon extends Container {
       this.hud.addChild(s);
       return s;
     });
-    this.hud.addChild(ptxt(L('LA RED POR DENTRO', 'INSIDE THE NETWORK'), { size: 34, color: SEK.green, anchor: [0.5, 0], x: 470, y: 26, spacing: 3 }));
+    this.hud.addChild(ptxt(L('LA RED POR DENTRO', 'INSIDE THE NETWORK', 'DENTRO DA REDE'), { size: 34, color: SEK.green, anchor: [0.5, 0], x: 470, y: 26, spacing: 3 }));
     this.nodeIcons = this.nodes.map((n, k) => {
       const c = new Container();
       c.position.set(730 + k * 64, 48);
@@ -478,12 +478,12 @@ export class NetDungeon extends Container {
       this.hud.addChild(c);
       return c;
     });
-    this.hud.addChild(ptxt(L('NODOS', 'NODES'), { size: 20, color: SEK.dim, anchor: [1, 0.5], x: 700, y: 48, spacing: 2 }));
+    this.hud.addChild(ptxt(L('NODOS', 'NODES', 'NÓS'), { size: 20, color: SEK.dim, anchor: [1, 0.5], x: 700, y: 48, spacing: 2 }));
     this.malwareTxt = ptxt('', { size: 24, color: 0xff8fa3, anchor: [1, 0.5], x: 1030, y: 48 });
     this.hud.addChild(this.malwareTxt);
     this.goal = ptxt('', { size: 26, color: SEK.text, x: 64, y: 684 });
     this.hud.addChild(this.goal);
-    this.hud.addChild(ptxt(L('WASD mover · ESPACIO tajo · SHIFT esquivar · mantén E escanear', 'WASD move · SPACE slash · SHIFT dodge · hold E scan'), { size: 22, color: SEK.dim, anchor: [1, 0], x: 1216, y: 687 }));
+    this.hud.addChild(ptxt(L('WASD mover · ESPACIO tajo · SHIFT esquivar · mantén E escanear', 'WASD move · SPACE slash · SHIFT dodge · hold E scan', 'WASD mover · ESPAÇO corte · SHIFT esquivar · segure E escanear'), { size: 22, color: SEK.dim, anchor: [1, 0], x: 1216, y: 687 }));
     this.drawHearts();
     this.refreshGoal();
   }
@@ -512,8 +512,8 @@ export class NetDungeon extends Container {
     box.position.set((W - w) / 2, 180);
     c.addChild(box);
     const cx = W / 2;
-    c.addChild(ptxt(L('LA RED POR DENTRO', 'INSIDE THE NETWORK'), { size: 44, color: SEK.green, anchor: [0.5, 0], x: cx, y: 202, spacing: 4 }));
-    c.addChild(ptxt(L('Elimina el malware que protege los 3 nodos infectados y escanéalos.', 'Destroy the malware guarding the 3 infected nodes and scan them.'), { size: 24, color: SEK.dim, anchor: [0.5, 0], x: cx, y: 256 }));
+    c.addChild(ptxt(L('LA RED POR DENTRO', 'INSIDE THE NETWORK', 'DENTRO DA REDE'), { size: 44, color: SEK.green, anchor: [0.5, 0], x: cx, y: 202, spacing: 4 }));
+    c.addChild(ptxt(L('Elimina el malware que protege los 3 nodos infectados y escanéalos.', 'Destroy the malware guarding the 3 infected nodes and scan them.', 'Elimine o malware que protege os 3 nós infectados e escaneie-os.'), { size: 24, color: SEK.dim, anchor: [0.5, 0], x: cx, y: 256 }));
     const rows = L(
       [
         ['WASD / FLECHAS', 'moverte (también en diagonal)'],
@@ -526,6 +526,12 @@ export class NetDungeon extends Container {
         ['SPACE / J', 'antivirus slash'],
         ['SHIFT / K', 'dodge (you are invulnerable)'],
         ['HOLD E', 'scan an unlocked node'],
+      ],
+      [
+        ['WASD / SETAS', 'mover-se (também na diagonal)'],
+        ['ESPAÇO / J', 'corte antivírus'],
+        ['SHIFT / K', 'esquivar (você fica invulnerável)'],
+        ['SEGURE E', 'escanear um nó desbloqueado'],
       ]
     );
     rows.forEach(([a, b], k) => {
@@ -539,9 +545,9 @@ export class NetDungeon extends Container {
       s.position.set(cx - 230 + k * 230, 488);
       s.anim = kind;
       c.addChild(s);
-      c.addChild(ptxt(L({ worm: 'Gusano: te persigue', trojan: 'Troyano: embiste', virus: 'Virus: dispara' }, { worm: 'Worm: chases you', trojan: 'Trojan: charges', virus: 'Virus: shoots' })[kind], { size: 20, color: SEK.dim, anchor: [0.5, 0], x: s.x, y: 492 }));
+      c.addChild(ptxt(L({ worm: 'Gusano: te persigue', trojan: 'Troyano: embiste', virus: 'Virus: dispara' }, { worm: 'Worm: chases you', trojan: 'Trojan: charges', virus: 'Virus: shoots' }, { worm: 'Worm: persegue você', trojan: 'Trojan: investe', virus: 'Vírus: atira' })[kind], { size: 20, color: SEK.dim, anchor: [0.5, 0], x: s.x, y: 492 }));
     });
-    this.readyHint = ptxt(L('Presiona ESPACIO para entrar', 'Press SPACE to enter'), { size: 28, color: SEK.green, anchor: [0.5, 0], x: cx, y: 540 });
+    this.readyHint = ptxt(L('Presiona ESPACIO para entrar', 'Press SPACE to enter', 'Pressione ESPAÇO para entrar'), { size: 28, color: SEK.green, anchor: [0.5, 0], x: cx, y: 540 });
     c.addChild(this.readyHint);
     c.eventMode = 'static';
     c.on('pointertap', () => this.begin());
@@ -556,7 +562,7 @@ export class NetDungeon extends Container {
     const r = this.ready;
     this.ready = null;
     tween(r, { alpha: 0 }, { dur: 250 }).then(() => !r.destroyed && r.destroy({ children: true }));
-    this.banner(L('¡Elimina el malware y escanea los 3 nodos!', 'Destroy the malware and scan the 3 nodes!'));
+    this.banner(L('¡Elimina el malware y escanea los 3 nodos!', 'Destroy the malware and scan the 3 nodes!', 'Elimine o malware e escaneie os 3 nós!'));
   }
 
   ringSpot(n, k, count) {
@@ -621,12 +627,12 @@ export class NetDungeon extends Container {
   refreshGoal() {
     const n = this.nodes.filter((x) => x.scanned).length;
     this.malwareTxt.text = `MALWARE ×${this.enemies.length + this.pending.length}`;
-    if (this.portal) this.goal.text = L('¡Red limpia! Sal por el portal del centro.', 'Network clean! Exit through the central portal.');
+    if (this.portal) this.goal.text = L('¡Red limpia! Sal por el portal del centro.', 'Network clean! Exit through the central portal.', 'Rede limpa! Saia pelo portal do centro.');
     else {
       const open = this.nodes.find((x) => !x.scanned && !this.guards(x));
       this.goal.text = open
-        ? L(`Nodo ${open.name.split(' ')[0]} desbloqueado: acércate y mantén E`, `Node ${open.name.split(' ')[0]} unlocked: get close and hold E`)
-        : L(`Nodos escaneados: ${n}/3 · derrota a sus guardianes`, `Nodes scanned: ${n}/3 · defeat their guardians`);
+        ? L(`Nodo ${open.name.split(' ')[0]} desbloqueado: acércate y mantén E`, `Node ${open.name.split(' ')[0]} unlocked: get close and hold E`, `Nó ${open.name.split(' ')[0]} desbloqueado: aproxime-se e segure E`)
+        : L(`Nodos escaneados: ${n}/3 · derrota a sus guardianes`, `Nodes scanned: ${n}/3 · defeat their guardians`, `Nós escaneados: ${n}/3 · derrote os guardiões`);
     }
     this.nodeIcons.forEach((c, k) => {
       const node = this.nodes[k];
@@ -753,7 +759,7 @@ export class NetDungeon extends Container {
     const n = e.node;
     if (n && !this.guards(n) && !n.scanned) {
       sfx.good();
-      this.banner(L(`Nodo ${n.name.split(' ')[0]} desbloqueado: acércate y mantén E`, `Node ${n.name.split(' ')[0]} unlocked: get close and hold E`), SEK.lime);
+      this.banner(L(`Nodo ${n.name.split(' ')[0]} desbloqueado: acércate y mantén E`, `Node ${n.name.split(' ')[0]} unlocked: get close and hold E`, `Nó ${n.name.split(' ')[0]} desbloqueado: aproxime-se e segure E`), SEK.lime);
       this.shockwave(n.x, n.y - 40, SEK.green, 90);
     }
     if (!this.done && Math.random() < 0.3 && this.hp < MAX_HP) this.dropHeart(e.x, e.y);
@@ -775,7 +781,7 @@ export class NetDungeon extends Container {
     n.scanned = true;
     n.progress = 1;
     sfx.scan();
-    this.banner(L(`Escaneado: ${n.name} · MAC ${n.mac}`, `Scanned: ${n.name} · MAC ${n.mac}`), SEK.lime);
+    this.banner(L(`Escaneado: ${n.name} · MAC ${n.mac}`, `Scanned: ${n.name} · MAC ${n.mac}`, `Escaneado: ${n.name} · MAC ${n.mac}`), SEK.lime);
     this.burst(n.x, n.y - 44, ['#00e77c', '#64ff7c', '#ffffff'], 24, 260);
     this.shockwave(n.x, n.y - 40, SEK.lime, 120);
     const k = this.nodes.filter((x) => x.scanned).length;
@@ -804,7 +810,7 @@ export class NetDungeon extends Container {
     this.world.addChild(g);
     this.portal = { g, t: 0 };
     sfx.questDone();
-    setTimeout(() => !this.destroyed && !this.done && this.banner(L('¡Red limpia! Sal por el portal', 'Network clean! Exit through the portal'), SEK.lime), 900);
+    setTimeout(() => !this.destroyed && !this.done && this.banner(L('¡Red limpia! Sal por el portal', 'Network clean! Exit through the portal', 'Rede limpa! Saia pelo portal'), SEK.lime), 900);
   }
 
   heal(n) {
@@ -817,7 +823,7 @@ export class NetDungeon extends Container {
     this.done = true;
     this.won = true;
     sfx.itemGet();
-    this.banner(L('Rastreo completo: 3 equipos infectados identificados', 'Trace complete: 3 infected devices identified'), SEK.lime);
+    this.banner(L('Rastreo completo: 3 equipos infectados identificados', 'Trace complete: 3 infected devices identified', 'Rastreamento concluído: 3 equipamentos infectados identificados'), SEK.lime);
     tween(this.player.scale, { x: 0.2, y: 1.8 }, { dur: 500, delay: 300, fn: inCubic, owner: this.player });
     tween(this.player, { alpha: 0 }, { dur: 500, delay: 300, owner: this.player });
     await new Promise((r) => setTimeout(r, 2400));
@@ -842,7 +848,7 @@ export class NetDungeon extends Container {
     });
     if (this.hp <= 0) {
       this.done = true;
-      this.banner(L('¡El malware te expulsó de la red!', 'The malware kicked you out of the network!'), 0xff4d6d);
+      this.banner(L('¡El malware te expulsó de la red!', 'The malware kicked you out of the network!', 'O malware expulsou você da rede!'), 0xff4d6d);
       tween(this.player, { rotation: Math.PI * 4, alpha: 0 }, { dur: 1100, fn: inCubic, owner: this.player });
       setTimeout(() => !this.destroyed && this.onLose?.(), 1700);
     }
@@ -930,7 +936,7 @@ export class NetDungeon extends Container {
           v.shield.rect(Math.cos(a) * 50 - 2, -40 + Math.sin(a) * 56 - 2, 4, 4).fill(0xff8fa3);
         }
       }
-      v.label.text = n.scanned ? n.name : locked ? L('PROTEGIDO', 'PROTECTED') : L('MANTÉN E', 'HOLD E');
+      v.label.text = n.scanned ? n.name : locked ? L('PROTEGIDO', 'PROTECTED', 'PROTEGIDO') : L('MANTÉN E', 'HOLD E', 'SEGURE E');
       v.label.style.fill = n.scanned ? SEK.lime : locked ? 0xff4d6d : SEK.green;
       v.label.alpha = !n.scanned && !locked ? 0.6 + Math.sin(this.time * 6) * 0.4 : 1;
     }
@@ -1304,7 +1310,7 @@ export class NetDungeon extends Container {
       if (near && this.scanHeld && locked && this.lockMsg <= 0) {
         this.lockMsg = 2.5;
         sfx.block();
-        this.banner(L('El malware protege este nodo: elimínalo primero', 'Malware is guarding this node: destroy it first'), 0xff8fa3);
+        this.banner(L('El malware protege este nodo: elimínalo primero', 'Malware is guarding this node: destroy it first', 'O malware protege este nó: elimine-o primeiro'), 0xff8fa3);
       }
       if (near && this.scanHeld && !locked) {
         const before = n.progress;
