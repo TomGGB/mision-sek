@@ -5,7 +5,7 @@ import { txt } from '../ui.js';
 import { tween, ease } from '../tween.js';
 import { sfx } from '../sfx.js';
 import { rpgWindow, ptxt, MenuList } from './ui.js';
-import { LESSONS, TIME_LIMIT } from './story.js';
+import { LESSONS, TIME_LIMIT, BONUSES } from './story.js';
 
 const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
@@ -44,7 +44,8 @@ export class EscapeResult extends Container {
       this.addChild(badge);
       this.addChild(ptxt(`RANGO ${r}: ${label}`, { size: 40, color: col, x: 320, y: 108 }));
       this.addChild(ptxt(`Tiempo restante: ${fmt(timeLeft)}   ·   Tiempo usado: ${fmt(TIME_LIMIT - timeLeft)}`, { size: 32, x: 320, y: 158 }));
-      this.addChild(ptxt(`Errores (penalizaciones): ${errors}`, { size: 32, x: 320, y: 196 }));
+      const nb = Object.keys(flags.bonus ?? {}).length;
+      this.addChild(ptxt(`Errores (penalizaciones): ${errors}   ·   ★ Buenas prácticas: ${nb}/${BONUSES.length}`, { size: 32, x: 320, y: 196 }));
       this.addChild(ptxt('Detuviste un intruso, un deepfake y un ransomware. ¡SEK está a salvo!', { size: 28, color: 0xa3a3a3, x: 320, y: 242 }));
       setTimeout(() => sfx.win(), 300);
     } else {

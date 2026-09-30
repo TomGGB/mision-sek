@@ -32,7 +32,7 @@ export const LOOKS = {
     top: '#3a3f4c', topDark: '#272b35', topLight: '#525868', shirt: '#f5f7fa', pants: '#2b2f3a', pantsDark: '#1d2028',
     shoes: '#111111', eyes: '#2b1f27', tie: '#2c64d8', glasses: true, beard: '#8d929c',
   },
-  // Cameo: Pablo Videla, hacker profesional (Red Team de SEK)
+  // Cameo: Pablo Videla, hacker ético
   pablo: {
     hair: '#231915', hairDark: '#120c0a', hairLight: '#44332a', skin: '#e6b995', skinDark: '#c99471',
     top: '#1f1f1f', topDark: '#111111', topLight: '#333333', shirt: '#1f1f1f', pants: '#2c3547', pantsDark: '#1c2230',

@@ -24,6 +24,7 @@ const ITEMS = {
   phone: { name: 'Teléfono de Pedro', color: 0xd4d4d4 },
   card: { name: 'Tarjeta de TI', color: 0x00e5ff },
   envelope: { name: 'Credencial de emergencia', color: 0xe8dcc0 },
+  paper: { name: 'Papel con claves', color: 0xf7f5ee },
 };
 const TILE_NAMES = { T: 'wallTop', U: 'wallUpper', L: 'wallLower', V: 'windowWall', '.': 'floor', s: 'serverFloor', D: 'serverFloor' };
 const TILE2_NAMES = { m: 'marble', r: 'carpetExec' };
@@ -99,6 +100,7 @@ export class EscapeScene extends Container {
     this.tv = null;
     this.laptop = null;
     this.door = null;
+    this.ringer = null;
     const f = this.f;
 
     // Cielo animado detrás de los ventanales
@@ -146,6 +148,19 @@ export class EscapeScene extends Container {
 
     for (const p of this.map.props) {
       if (p.hideIf && f[p.hideIf]) continue;
+      if (p.decor) {
+        // objeto pequeño sobre un mueble (sin celda propia)
+        const d = new Sprite(propTex2(p.tex));
+        d.position.set(p.x * T, p.y * T + (p.dy ?? 0));
+        d.zIndex = p.z * T;
+        this.ents.addChild(d);
+        if (p.ring && !f.vishingDone) {
+          this.ringer = { sprite: d, x: d.x, note: ptxt('♪', { size: 34, color: SEK.green, anchor: 0.5, x: d.x + 24, y: d.y + 4 }) };
+          this.ringer.note.zIndex = 99998;
+          this.ents.addChild(this.ringer.note);
+        }
+        continue;
+      }
       const tex = hasProp2(p.tex) ? propTex2(p.tex) : propTex(p.tex);
       const s = new Sprite(tex);
       const x = p.x * T;
@@ -415,7 +430,8 @@ export class EscapeScene extends Container {
     this.timerTxt = txt(fmt(this.timeLeft), { font: PIXEL, size: 72, color: 0xffffff, anchor: 0.5, x: W - 109, y: 46 });
     this.topHud = new Container();
     this.fx = new Container();
-    this.topHud.addChild(tb, this.timerTxt, this.fx);
+    this.bonusTxt = ptxt('', { size: 22, color: SEK.green, anchor: [1, 0], x: W - 16, y: 90 });
+    this.topHud.addChild(tb, this.timerTxt, this.bonusTxt, this.fx);
   }
 
   currentAct() {
@@ -444,6 +460,9 @@ export class EscapeScene extends Container {
       t1,
       t2
     );
+
+    const nb = Object.keys(f.bonus ?? {}).length;
+    this.bonusTxt.text = `★ BUENAS PRÁCTICAS ${nb}/${S.BONUSES.length}`;
 
     // Inventario
     for (const c of this.invBox.removeChildren()) c.destroy({ children: true });
@@ -476,6 +495,7 @@ export class EscapeScene extends Container {
     if (id === 'usb') g.roundRect(cx - 14, cy - 6, 22, 12, 2).fill(c).rect(cx + 8, cy - 4, 7, 8).fill(0xc9ced6);
     if (id === 'phone') g.roundRect(cx - 9, cy - 15, 18, 30, 3).fill(0x111318).rect(cx - 6, cy - 11, 12, 20).fill(c);
     if (id === 'card') g.roundRect(cx - 15, cy - 10, 30, 20, 3).fill(0xffffff).rect(cx - 15, cy - 10, 30, 6).fill(c);
+    if (id === 'paper') g.rect(cx - 11, cy - 13, 22, 26).fill(c).rect(cx - 7, cy - 7, 14, 2).fill(0x9aa0ab).rect(cx - 7, cy - 2, 10, 2).fill(0x9aa0ab);
     if (id === 'envelope') g.rect(cx - 16, cy - 10, 32, 20).fill(c).poly([cx - 16, cy - 10, cx, cy + 2, cx + 16, cy - 10]).fill(0xd9caa6).circle(cx, cy + 2, 4).fill(0xb3182f);
     return g;
   }
@@ -501,6 +521,20 @@ export class EscapeScene extends Container {
     tween(t, { y: 150, alpha: 0 }, { dur: 1400, fn: ease.outCubic }).then(() => !t.destroyed && t.destroy());
     this.timerTxt.style.fill = C.red;
     setTimeout(() => !this.destroyed && this.timeLeft > 60 && (this.timerTxt.style.fill = 0xffffff), 700);
+  }
+
+  /** Buena práctica opcional: suma tiempo y se cuenta en los resultados. */
+  bonus(id) {
+    this.f.bonus = this.f.bonus ?? {};
+    if (this.f.bonus[id]) return;
+    this.f.bonus[id] = true;
+    this.timeLeft += S.BONUS_TIME;
+    sfx.win();
+    const t = txt(`+${fmt(S.BONUS_TIME)}`, { font: PIXEL, size: 48, color: SEK.lime, anchor: 0.5, x: W - 109, y: 150 });
+    this.fx.addChild(t);
+    tween(t, { y: 190, alpha: 0 }, { dur: 1600, fn: ease.outCubic }).then(() => !t.destroyed && t.destroy());
+    this.toast(`★ BUENA PRÁCTICA: ${S.BONUSES.find((b) => b.id === id).label}`, SEK.lime);
+    this.refreshHud();
   }
 
   complete(id) {
@@ -735,6 +769,93 @@ export class EscapeScene extends Container {
     return this.say('Lo guardas sin conectarlo. Se lo entregaré a Luis para que TI lo analice.');
   }
 
+  async act_receptionPhone() {
+    const f = this.f;
+    if (f.vishingDone) return this.say('El teléfono de recepción está en silencio.');
+    f.vishingDone = true;
+    if (this.ringer) {
+      this.ringer.note.destroy();
+      this.ringer.sprite.x = this.ringer.x;
+      this.ringer = null;
+    }
+    await this.say(S.VISHING.call, { speaker: 'Llamada entrante' });
+    const i = await this.ask('¿Qué haces?', S.VISHING.choices);
+    if (i === 0) {
+      this.penalty(30);
+      return this.say(S.VISHING.wrong);
+    }
+    if (i === 1) {
+      this.penalty(15);
+      return this.say(S.VISHING.half);
+    }
+    await this.say(S.VISHING.good);
+    this.bonus('vishing');
+  }
+
+  async act_trash() {
+    const f = this.f;
+    if (f.papersTaken) return this.say('Solo quedan envoltorios de galletas.');
+    const i = await this.ask(S.TRASH_NOTE + ' ¿Qué haces?', ['Dejarlo en la basura', 'Llevarlo a la trituradora']);
+    if (i === 0) return this.say('Cualquiera podría sacarlo de la basura y usarlo: se llama "dumpster diving". Los documentos sensibles se trituran.');
+    f.papersTaken = true;
+    this.addItem('paper');
+    return this.say('Lo guardas para destruirlo en la trituradora.');
+  }
+
+  async act_shredder() {
+    if (!this.items.includes('paper')) return this.say('Una trituradora de papel. Todo documento con información sensible debería terminar aquí.');
+    this.removeItem('paper');
+    sfx.block();
+    await this.say('Trrrrr... El papel con las claves queda hecho tiras. Nadie podrá recuperarlo de la basura.');
+    this.bonus('shred');
+  }
+
+  async act_stickyNote() {
+    const f = this.f;
+    if (f.noteDone) return this.say(S.FLAVOR.deskAndres);
+    const i = await this.ask(S.STICKY.text, S.STICKY.choices);
+    if (i === 0) {
+      this.penalty(30);
+      return this.say(S.STICKY.wrong);
+    }
+    f.noteDone = true;
+    this.hideProp('stickyNote');
+    await this.say(S.STICKY.good);
+    this.bonus('note');
+  }
+
+  async act_rogue() {
+    const f = this.f;
+    if (f.rogueDone) return;
+    const i = await this.ask(S.ROGUE.text, S.ROGUE.choices);
+    if (i === 0) {
+      this.penalty(15);
+      return this.say(S.ROGUE.wrongLeave);
+    }
+    if (i === 1) {
+      this.penalty(15);
+      return this.say(S.ROGUE.wrongWipe);
+    }
+    f.rogueDone = true;
+    this.hideProp('rogue');
+    await this.say(S.ROGUE.good);
+    this.bonus('rogue');
+  }
+
+  async act_joaquinPhone() {
+    const f = this.f;
+    if (!f.deepfake) return this.say(S.SMISH.wait);
+    if (f.smishDone) return this.say('El celular de Joaquín ya no tiene mensajes sospechosos.');
+    const i = await this.ask(S.SMISH.text, S.SMISH.choices);
+    if (i === 0) {
+      this.penalty(20);
+      return this.say(S.SMISH.wrong);
+    }
+    f.smishDone = true;
+    await this.say(S.SMISH.good);
+    this.bonus('smish');
+  }
+
   hideProp(act) {
     for (const [k, c] of this.cells) if (c.act === act) this.cells.delete(k);
     this.loadMap(this.mapId, { x: this.p.x, y: this.p.y, dir: this.p.dir });
@@ -749,7 +870,7 @@ export class EscapeScene extends Container {
   async act_pablo() {
     const lines = S.pabloLine(this.f, this.f.metPablo);
     this.f.metPablo = true;
-    return this.say(lines, { speaker: 'Pablo Videla · Red Team' });
+    return this.say(lines, { speaker: 'Pablo Videla · Hacker ético' });
   }
 
   async act_whiteboard() {
@@ -1248,6 +1369,16 @@ export class EscapeScene extends Container {
         n.dir = n.dir === 'left' ? 'down' : 'left';
         n.sprite.texture = n.frames[n.dir][1];
       }
+    }
+    if (this.ringer) {
+      // teléfono de recepción sonando: vibra, muestra una nota y suena (solo explorando)
+      const ringing = Math.sin(t * 2.2) > 0.4;
+      this.ringer.sprite.x = this.ringer.x + (ringing ? Math.sin(t * 60) * 1.5 : 0);
+      this.ringer.note.visible = ringing;
+      this.ringer.note.y = this.ringer.sprite.y + 2 - Math.abs(Math.sin(t * 6)) * 8;
+      const on = ringing && this.mode === 'explore';
+      if (on && !this.wasRinging) sfx.ring();
+      this.wasRinging = on;
     }
     if (!this.p.moving) this.p.sprite.scale.y = 1 + (Math.sin(t * 2.5) > 0.7 ? 0.02 : 0);
     const tgt = this.mode === 'explore' && !this.p.moving ? this.frontTarget() : null;

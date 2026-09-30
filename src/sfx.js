@@ -45,6 +45,9 @@ export const sfx = {
     tone(880, 0.12, 'sawtooth', 0.04);
     tone(660, 0.12, 'sawtooth', 0.04, 0, 0.13);
   },
+  ring: () => {
+    for (let k = 0; k < 4; k++) tone(k % 2 ? 1320 : 1560, 0.06, 'square', 0.025, 0, k * 0.08);
+  },
   tick: () => tone(1800, 0.03, 'square', 0.02),
   door: () => {
     tone(200, 0.15, 'square', 0.04, 150);

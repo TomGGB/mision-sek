@@ -219,11 +219,12 @@ export const BACKUPS = [
 ];
 export const GOOD_BACKUP = 1;
 
-// ─────────────── Cameo: Pablo Videla (Red Team) ───────────────
+// ─────────────── Cameo: Pablo Videla, hacker ético ───────────────
 export function pabloLine(f, met) {
   const intro = met ? [] : [
-    'Pablo Videla, Red Team de SEK. Hackeo empresas todos los días... con permiso, para que los malos no lo hagan primero.',
+    'Soy Pablo Videla, hacker ético. Hackeo empresas todos los días... con permiso, para que los malos no lo hagan primero.',
     'Hoy alguien se me adelantó. Te doy una mano: pensemos como el atacante.',
+    'Y fíjate en los detalles: los atacantes viven de los descuidos pequeños. Cada buena práctica que encuentres te dará tiempo extra.',
   ];
   let tip;
   if (!f.hosts) tip = 'Los atacantes aman moverse por SMB, equipo por equipo. El SIEM de esa consola ya lo vio todo: los logs no mienten.';
@@ -296,7 +297,7 @@ export const EPILOGUE = [
   '09:05. Los sistemas de SEK vuelven a funcionar.',
   'El SOC bloqueó los dominios maliciosos y alertó a todo el personal.',
   'Marco, el falso técnico, fue identificado por las cámaras: buscaba instalar un dispositivo en la red.',
-  'Pablo Videla, del Red Team, ya prepara un simulacro para la próxima semana: "Esta vez el atacante seré yo".',
+  'Pablo Videla, hacker ético, ya prepara un simulacro para la próxima semana: "Esta vez el atacante seré yo".',
   'La Directora Paz, CISO de SEK, te llama: "Hoy demostraste que la mejor defensa es una persona bien entrenada. Bienvenido/a al equipo."',
 ];
 
@@ -313,6 +314,46 @@ export const LESSONS = [
   ['📞 Reporte', 'Informa al SOC con datos concretos y sin culpar a nadie.'],
 ];
 
+// ─────────────── Buenas prácticas (misiones secundarias, +30 s cada una) ───────────────
+export const BONUSES = [
+  { id: 'vishing', label: 'Colgar la llamada de vishing' },
+  { id: 'shred', label: 'Triturar el papel con claves' },
+  { id: 'note', label: 'Retirar el post-it con contraseña' },
+  { id: 'rogue', label: 'Preservar el dispositivo sospechoso' },
+  { id: 'smish', label: 'Detectar el SMS de smishing' },
+];
+export const BONUS_TIME = 30;
+
+export const VISHING = {
+  call: ['Hola, habla Rodrigo, de soporte TI. Estamos migrando cuentas por el incidente de hoy.', 'Necesito tu usuario y tu contraseña para que no pierdas el acceso. Es rápido, ¿me los dictas?'],
+  choices: ['Dictarle usuario y contraseña', 'Darle solo el usuario, por si acaso', 'Negarme, colgar y reportarlo al SOC'],
+  wrong: ['¡Acabas de entregar tus credenciales! Es VISHING: phishing por teléfono.', 'TI jamás pide contraseñas, ni por teléfono ni por correo.'],
+  half: 'Incluso el usuario le sirve al atacante para el siguiente paso. Ante la duda: no entregues nada y verifica por el canal oficial.',
+  good: 'Rodrigo corta de inmediato. TI jamás pide contraseñas por teléfono: colgar y reportar al SOC es lo correcto. Eso era VISHING.',
+};
+
+export const TRASH_NOTE = 'Un papel arrugado en la basura: "Wi-Fi invitados: Invitados2024 · VPN: vpn.sek.io · usuario: pedro.soto".';
+export const STICKY = {
+  text: 'Pegado bajo el teclado de Andrés hay un post-it: "aflores / Andres2024!".',
+  choices: ['Usar la clave para entrar a su PC y revisar', 'Retirarlo y avisarle a TI para que Andrés la cambie'],
+  wrong: 'Usar credenciales ajenas sin autorización es acceso indebido, aunque tengas buenas intenciones. Tampoco sabrías qué hizo "Andrés" y qué hiciste tú.',
+  good: 'Bien: una contraseña anotada ya no es secreta. Se retira, se reporta y se cambia. Mejor usar un gestor de contraseñas.',
+};
+export const ROGUE = {
+  text: 'Entre dos racks hay una cajita negra con una etiqueta "NO TOCAR - TI", conectada por cable al switch. Nadie de TI la reconoce.',
+  choices: ['Dejarla: dice que es de TI', 'Formatearla para ver qué tiene', 'Desconectarla, fotografiarla y entregarla al SOC como evidencia'],
+  wrongLeave: 'Una etiqueta no prueba nada: cualquiera puede imprimirla. Un dispositivo desconocido en la red es un incidente.',
+  wrongWipe: 'Formatearla borraría la evidencia: el SOC necesita analizarla para saber quién la puso y qué robó.',
+  good: 'Era un "drop box" de red: un mini computador que le da acceso remoto al atacante. Desconectarlo y preservarlo como evidencia es lo correcto.',
+};
+export const SMISH = {
+  wait: 'El celular de Joaquín vibra sobre la mesa... primero hay que resolver lo de la videollamada.',
+  text: 'Joaquín: "¿Y este SMS? «BancoSeguro: su cuenta será bloqueada hoy. Valide sus datos en bit.ly/b4nc0-seg»".',
+  choices: ['Que entre al enlace para no perder la cuenta', 'Que lo ignore, lo reporte y llame al banco a su número oficial'],
+  wrong: 'Los bancos no piden validar datos por SMS con enlaces acortados. Eso es SMISHING: phishing por mensaje de texto.',
+  good: 'Joaquín borra el mensaje y llama al banco a su número de siempre: su cuenta está perfecta. Era SMISHING.',
+};
+
 // ─────────────── Objetos simples ───────────────
 export const FLAVOR = {
   clock: 'El reloj de la oficina. Cada segundo cuenta.',
@@ -327,10 +368,12 @@ export const FLAVOR = {
   mug: 'Una taza de café aún tibia. Camila salió corriendo al ver su pantalla.',
   pcAndres: 'El monitor está apagado. El PC de Andrés está en el servicio técnico.',
   deskAndres: 'El escritorio de Andrés está vacío.',
-  trash: 'Un papel arrugado: "Wi-Fi invitados: Invitados2024". Los documentos sensibles se trituran, no se botan.',
   magazines: 'Revistas de tecnología. Una portada dice: "El 90% de los ataques empieza con un correo".',
   alarm: 'Una luz de emergencia: el sistema detectó actividad maliciosa en la red.',
   award: 'Un diploma: "SEK · Certificación ISO 27001".',
   table: 'La mesa de reuniones de Gerencia. Hay documentos del cierre de mes.',
   execChair: 'Un sillón de cuero. Muy elegante.',
+  coffee: 'La cafetera sirve un espresso. En la taza dice: "Win + L: bloquea tu PC cada vez que te levantes".',
+  acPanel: 'Climatización de la sala: 22 °C. La disponibilidad también es seguridad (tríada CIA: Confidencialidad, Integridad y Disponibilidad).',
+  wifiSign: 'Cartel: "Wi-Fi de invitados · red aislada de la corporativa". Nunca conectes equipos de la empresa a la red de invitados.',
 };
