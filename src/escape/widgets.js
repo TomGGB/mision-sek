@@ -5,6 +5,7 @@ import { txt } from '../ui.js';
 import { tween } from '../tween.js';
 import { sfx } from '../sfx.js';
 import { rpgWindow, ptxt, blocker, PixelButton } from './ui.js';
+import { L } from '../i18n.js';
 
 const INK = 0x1b1e26;
 const clear = (c) => c.removeChildren().forEach((x) => x.destroy({ children: true }));
@@ -53,7 +54,9 @@ export class Keypad extends Container {
       b.position.set(cx - 176 + (i % 3) * 120, 240 + Math.floor(i / 3) * 82);
       this.addChild(b);
     });
-    this.addChild(ptxt('Esc: cancelar', { size: 22, color: 0xa3a3a3, anchor: 0.5, x: cx, y: 616 }));
+    const cancel = new PixelButton(L('Cancelar (Esc)', 'Cancel (Esc)'), { w: 200, h: 34, size: 22, color: 0xa3a3a3, onClick: () => this.onDone?.(false) });
+    cancel.position.set(cx - 100, 598);
+    this.addChild(cancel);
     if (phone) this.buildPhone(W / 2 + 260);
     this.refresh();
   }
@@ -71,7 +74,7 @@ export class Keypad extends Container {
     this.ring.position.set(0, 290);
     this.phoneLeft = ptxt('', { size: 30, color: 0xffffff, anchor: 0.5, y: 290 });
     p.addChild(this.phoneCode, this.ring, this.phoneLeft);
-    p.addChild(ptxt('El código cambia\ncada 30 segundos', { size: 24, color: 0xa3a3a3, anchor: 0.5, y: 380, align: 'center' }));
+    p.addChild(ptxt(L('El código cambia\ncada 30 segundos', 'The code changes\nevery 30 seconds'), { size: 24, color: 0xa3a3a3, anchor: 0.5, y: 380, align: 'center' }));
     this.phone = p;
     this.addChild(p);
   }
@@ -149,16 +152,16 @@ export class EmailClient extends Container {
     const win = new Graphics().roundRect(40, 30, 1200, 650, 10).fill(0xe9edf3).stroke({ width: 3, color: 0xffffff });
     win.rect(40, 30, 1200, 50).fill(0x2c64d8);
     this.addChild(win);
-    this.addChild(ptxt('📧 Correo — pedro.soto@sek.io', { size: 30, color: 0xffffff, x: 64, y: 40 }));
+    this.addChild(ptxt(L('📧 Correo — pedro.soto@sek.io', '📧 Mail — pedro.soto@sek.io'), { size: 30, color: 0xffffff, x: 64, y: 40 }));
     this.addChild(new Graphics().rect(40, 80, 440, 600).fill(0xdde3ec).rect(480, 80, 2, 600).fill(0xb9c2d0));
     this.rows = new Container();
     this.pane = new Container();
     this.addChild(this.rows, this.pane);
-    this.hdrBtn = new PixelButton('Ver encabezados', { w: 250, h: 50, size: 26, color: 0xd4d4d4, onClick: () => this.toggleHeaders() });
+    this.hdrBtn = new PixelButton(L('Ver encabezados', 'View headers'), { w: 250, h: 50, size: 26, color: 0xd4d4d4, onClick: () => this.toggleHeaders() });
     this.hdrBtn.position.set(505, 614);
-    const pick = new PixelButton('⚠ Este correo inició el ataque', { w: 390, h: 50, size: 26, color: 0xffc83d, onClick: () => this.onChoose(this.emails[this.sel]) });
+    const pick = new PixelButton(L('⚠ Este correo inició el ataque', '⚠ This email started the attack'), { w: 390, h: 50, size: 26, color: 0xffc83d, onClick: () => this.onChoose(this.emails[this.sel]) });
     pick.position.set(770, 614);
-    const close = new PixelButton('Cerrar', { w: 150, h: 50, size: 26, onClick: () => this.onClose() });
+    const close = new PixelButton(L('Cerrar', 'Close'), { w: 150, h: 50, size: 26, onClick: () => this.onClose() });
     close.position.set(930, 38);
     close.scale.set(0.8);
     this.addChild(this.hdrBtn, pick, close);
@@ -194,20 +197,20 @@ export class EmailClient extends Container {
     clear(this.pane);
     const m = this.emails[this.sel];
     this.pane.addChild(ptxt(m.subject, { size: 34, color: INK, x: 510, y: 94, wrap: 700 }));
-    this.pane.addChild(ptxt(`De: ${m.fromName} <${m.fromAddr}>`, { size: 26, color: 0x2c64d8, x: 510, y: 160, wrap: 700 }));
-    this.pane.addChild(ptxt(`Recibido: hoy ${m.time}`, { size: 24, color: 0x6d7482, x: 510, y: 190 }));
+    this.pane.addChild(ptxt(L(`De: ${m.fromName} <${m.fromAddr}>`, `From: ${m.fromName} <${m.fromAddr}>`), { size: 26, color: 0x2c64d8, x: 510, y: 160, wrap: 700 }));
+    this.pane.addChild(ptxt(L(`Recibido: hoy ${m.time}`, `Received: today ${m.time}`), { size: 24, color: 0x6d7482, x: 510, y: 190 }));
     this.pane.addChild(new Graphics().rect(510, 222, 700, 2).fill(0xb9c2d0));
     if (this.showHeaders) {
       this.pane.addChild(new Graphics().roundRect(510, 234, 700, 300, 6).fill(0x1b1e26));
-      this.pane.addChild(ptxt('ENCABEZADOS TÉCNICOS', { size: 26, color: 0xffc83d, x: 530, y: 244 }));
+      this.pane.addChild(ptxt(L('ENCABEZADOS TÉCNICOS', 'TECHNICAL HEADERS'), { size: 26, color: 0xffc83d, x: 530, y: 244 }));
       m.headers.forEach((h, k) => {
-        const bad = /FAIL|none|protonmail|\.ru|abierto/.test(h);
+        const bad = /FAIL|none|protonmail|\.ru|abierto|opened/.test(h);
         this.pane.addChild(ptxt(h, { size: 28, color: bad ? 0xff6b80 : 0x9fffc8, x: 530, y: 284 + k * 36 }));
       });
-      this.hdrBtn.label.text = 'Ver mensaje';
+      this.hdrBtn.label.text = L('Ver mensaje', 'View message');
     } else {
       this.pane.addChild(ptxt(m.body, { size: 26, color: INK, x: 510, y: 236, wrap: 700, lineHeight: 30 }));
-      this.hdrBtn.label.text = 'Ver encabezados';
+      this.hdrBtn.label.text = L('Ver encabezados', 'View headers');
     }
     if (m.attachment) {
       const at = ptxt(`📎 ${m.attachment}`, { size: 26, color: 0xb3541e, x: 526, y: 556 });
@@ -260,9 +263,9 @@ export class Checklist extends Container {
       this.addChild(row);
       return row;
     });
-    const ok = new PixelButton('Enviar reporte', { w: 260, h: 52, size: 28, color: C.green, onClick: () => onSubmit([...this.sel]) });
+    const ok = new PixelButton(L('Enviar reporte', 'Send report'), { w: 260, h: 52, size: 28, color: C.green, onClick: () => onSubmit([...this.sel]) });
     ok.position.set(690, y0 + h - 70);
-    const close = new PixelButton('Cerrar', { w: 150, h: 52, size: 28, onClick: () => onClose() });
+    const close = new PixelButton(L('Cerrar', 'Close'), { w: 150, h: 52, size: 28, onClick: () => onClose() });
     close.position.set(960, y0 + h - 70);
     this.addChild(ok, close);
     this.onClose = onClose;
@@ -291,8 +294,8 @@ export class PatchPanel extends Container {
     const win = rpgWindow(1100, 560);
     win.position.set(90, 70);
     this.addChild(win);
-    this.addChild(ptxt('SWITCH PRINCIPAL · SW-CORE-01', { size: 36, color: SEK.green, x: 130, y: 90 }));
-    this.addChild(ptxt('Pasa el mouse sobre un puerto para ver su MAC y tráfico. Clic para desconectar.', { size: 26, color: 0xa3a3a3, x: 130, y: 134 }));
+    this.addChild(ptxt(L('SWITCH PRINCIPAL · SW-CORE-01', 'CORE SWITCH · SW-CORE-01'), { size: 36, color: SEK.green, x: 130, y: 90 }));
+    this.addChild(ptxt(L('Pasa el mouse sobre un puerto para ver su MAC y tráfico. Clic para desconectar.', 'Hover over a port to see its MAC and traffic. Click to unplug it.'), { size: 26, color: 0xa3a3a3, x: 130, y: 134 }));
     this.addChild(new Graphics().roundRect(130, 180, 1020, 230, 10).fill(0x1b1e26).stroke({ width: 3, color: 0x5d6472 }));
     this.info = ptxt('', { size: 32, color: 0x9fffc8, x: 150, y: 430 });
     this.addChild(new Graphics().roundRect(130, 422, 1020, 50, 6).fill(0x0a0a0a), this.info);
@@ -307,7 +310,7 @@ export class PatchPanel extends Container {
       port.eventMode = 'static';
       port.cursor = 'pointer';
       port.hitArea = new Rectangle(x - 10, 200, 80, 180);
-      const show = () => (this.info.text = `Puerto ${String(i + 1).padStart(2, '0')} · MAC ${pt.mac} · tráfico ${pt.mbps} Mb/s${pt.mbps > 80 ? '  ⚠ ALTO' : ''}`);
+      const show = () => (this.info.text = L(`Puerto ${String(i + 1).padStart(2, '0')} · MAC ${pt.mac} · tráfico ${pt.mbps} Mb/s${pt.mbps > 80 ? '  ⚠ ALTO' : ''}`, `Port ${String(i + 1).padStart(2, '0')} · MAC ${pt.mac} · traffic ${pt.mbps} Mb/s${pt.mbps > 80 ? '  ⚠ HIGH' : ''}`));
       port.on('pointerover', show);
       port.on('pointertap', () => {
         sfx.block();
@@ -319,14 +322,14 @@ export class PatchPanel extends Container {
       this.addChild(port);
       return port;
     });
-    const ok = new PixelButton('Confirmar aislamiento', { w: 340, h: 56, size: 30, color: C.green, onClick: () => onConfirm([...this.unplugged].map((i) => i + 1).sort((a, b) => a - b)) });
+    const ok = new PixelButton(L('Confirmar aislamiento', 'Confirm isolation'), { w: 340, h: 56, size: 30, color: C.green, onClick: () => onConfirm([...this.unplugged].map((i) => i + 1).sort((a, b) => a - b)) });
     ok.position.set(560, 548);
-    const close = new PixelButton('Cerrar', { w: 160, h: 56, size: 30, onClick: () => onClose() });
+    const close = new PixelButton(L('Cerrar', 'Close'), { w: 160, h: 56, size: 30, onClick: () => onClose() });
     close.position.set(930, 548);
     this.addChild(ok, close);
     this.onClose = onClose;
     this.time = 0;
-    this.info.text = 'Selecciona un puerto...';
+    this.info.text = L('Selecciona un puerto...', 'Select a port...');
     this.draw();
   }
 
@@ -361,24 +364,24 @@ export class BackupTerminal extends Container {
     this.addChild(blocker(0.75));
     this.addChild(new Graphics().roundRect(70, 60, 1140, 600, 10).fill(0x050c08).stroke({ width: 3, color: 0x2bff88 }));
     const g = (s, o) => txt(s, { font: PIXEL, size: 30, color: 0x2bff88, ...o });
-    this.addChild(g('backup-admin@BACKUP-SRV:~$ ./restaurar.sh', { x: 100, y: 80 }));
-    this.addChild(g('Verifica la integridad (hash) de un respaldo ANTES de restaurarlo.', { x: 100, y: 120, color: 0x9fffc8 }));
+    this.addChild(g(L('backup-admin@BACKUP-SRV:~$ ./restaurar.sh', 'backup-admin@BACKUP-SRV:~$ ./restore.sh'), { x: 100, y: 80 }));
+    this.addChild(g(L('Verifica la integridad (hash) de un respaldo ANTES de restaurarlo.', 'Verify the integrity (hash) of a backup BEFORE restoring it.'), { x: 100, y: 120, color: 0x9fffc8 }));
     this.rows = backups.map((b, i) => {
       const y = 176 + i * 104;
       const row = new Container();
       row.addChild(new Graphics().rect(100, y, 1080, 92).fill({ color: 0x2bff88, alpha: 0.06 }).stroke({ width: 1, color: 0x2bff88, alpha: 0.5 }));
       row.addChild(g(`[${i + 1}] ${b.name}`, { x: 120, y: y + 6 }), g(b.info, { size: 26, color: 0x9fffc8, x: 120, y: y + 38 }));
-      row.status = g('estado: sin verificar', { size: 26, color: 0x6d8a78, x: 120, y: y + 62 });
+      row.status = g(L('estado: sin verificar', 'status: not verified'), { size: 26, color: 0x6d8a78, x: 120, y: y + 62 });
       row.addChild(row.status);
-      const v = new PixelButton('Verificar', { w: 170, h: 44, size: 26, color: 0xd4d4d4, onClick: () => this.verify(i) });
+      const v = new PixelButton(L('Verificar', 'Verify'), { w: 170, h: 44, size: 26, color: 0xd4d4d4, onClick: () => this.verify(i) });
       v.position.set(800, y + 24);
-      const r = new PixelButton('Restaurar', { w: 170, h: 44, size: 26, color: 0x2bff88, onClick: () => onRestore(i, this.verified.has(i)) });
+      const r = new PixelButton(L('Restaurar', 'Restore'), { w: 170, h: 44, size: 26, color: 0x2bff88, onClick: () => onRestore(i, this.verified.has(i)) });
       r.position.set(990, y + 24);
       row.addChild(v, r);
       this.addChild(row);
       return row;
     });
-    const close = new PixelButton('Cerrar', { w: 160, h: 48, size: 28, color: 0x2bff88, onClick: () => onClose() });
+    const close = new PixelButton(L('Cerrar', 'Close'), { w: 160, h: 48, size: 28, color: 0x2bff88, onClick: () => onClose() });
     close.position.set(1020, 72);
     this.addChild(close);
     this.onClose = onClose;
@@ -388,7 +391,7 @@ export class BackupTerminal extends Container {
     sfx.click();
     this.verified.add(i);
     const ok = this.backups[i].hash.startsWith('OK');
-    this.rows[i].status.text = `estado: ${this.backups[i].hash}`;
+    this.rows[i].status.text = L(`estado: ${this.backups[i].hash}`, `status: ${this.backups[i].hash}`);
     this.rows[i].status.style.fill = ok ? 0x2bff88 : 0xff6b80;
   }
 
@@ -409,9 +412,9 @@ export class CipherBoard extends Container {
     this.onClose = onClose;
     this.addChild(blocker(0.75));
     this.addChild(new Graphics().rect(90, 50, 1100, 600).fill(0x8e95a3).rect(106, 66, 1068, 568).fill(0xffffff));
-    this.addChild(txt('COMBINACIÓN DE LA CAJA FUERTE (cifrada)', { font: PIXEL, size: 40, color: 0x2c64d8, anchor: [0.5, 0], x: W / 2, y: 84 }));
+    this.addChild(txt(L('COMBINACIÓN DE LA CAJA FUERTE (cifrada)', 'SAFE COMBINATION (encrypted)'), { font: PIXEL, size: 40, color: 0x2c64d8, anchor: [0.5, 0], x: W / 2, y: 84 }));
     this.addChild(txt(words.join('  ·  '), { font: PIXEL, size: 64, color: 0xd11f3a, anchor: [0.5, 0], x: W / 2, y: 140 }));
-    this.addChild(txt('Descifrador: desplaza las letras hasta que el mensaje tenga sentido', { font: PIXEL, size: 28, color: 0x6d7482, anchor: [0.5, 0], x: W / 2, y: 236 }));
+    this.addChild(txt(L('Descifrador: desplaza las letras hasta que el mensaje tenga sentido', 'Decoder: shift the letters until the message makes sense'), { font: PIXEL, size: 28, color: 0x6d7482, anchor: [0.5, 0], x: W / 2, y: 236 }));
     this.strip = new Container();
     this.addChild(this.strip);
     const minus = new PixelButton('−', { w: 70, h: 60, size: 44, color: 0x2c64d8, onClick: () => this.move(-1) });
@@ -422,7 +425,10 @@ export class CipherBoard extends Container {
     this.addChild(minus, plus, this.shiftTxt);
     this.result = txt('', { font: PIXEL, size: 68, color: 0x1f7a3c, anchor: [0.5, 0], x: W / 2, y: 490 });
     this.addChild(this.result);
-    this.addChild(txt('← → para desplazar · Esc para cerrar', { font: PIXEL, size: 24, color: 0x9aa0ab, anchor: 0.5, x: W / 2, y: 610 }));
+    this.addChild(txt(L('← → para desplazar · Esc para cerrar', '← → to shift · Esc to close'), { font: PIXEL, size: 24, color: 0x9aa0ab, anchor: [0, 0.5], x: 130, y: 606 }));
+    const close = new PixelButton(L('Cerrar', 'Close'), { w: 150, h: 44, size: 26, color: 0x2c64d8, onClick: () => this.onClose() });
+    close.position.set(1010, 584);
+    this.addChild(close);
     this.refresh();
   }
 
@@ -439,7 +445,7 @@ export class CipherBoard extends Container {
       this.strip.addChild(txt(String.fromCharCode(65 + k), { font: PIXEL, size: 30, color: 0xd11f3a, anchor: 0.5, x, y: 296 }));
       this.strip.addChild(txt(String.fromCharCode(((k - this.shift + 26) % 26) + 65), { font: PIXEL, size: 30, color: 0x1f7a3c, anchor: 0.5, x, y: 340 }));
     }
-    this.shiftTxt.text = `Retroceder: ${this.shift}`;
+    this.shiftTxt.text = L(`Retroceder: ${this.shift}`, `Shift back: ${this.shift}`);
     this.result.text = this.words.map((w) => caesar(w, -this.shift)).join('  ·  ');
   }
 
@@ -465,8 +471,8 @@ export class VideoCall extends Container {
     this.glitch = new Graphics();
     this.addChild(this.glitch);
     this.addChild(new Graphics().roundRect(210, 440, 420, 44, 6).fill({ color: 0x000000, alpha: 0.6 }));
-    this.addChild(ptxt('Carlos Méndez · Gerente General', { size: 30, x: 226, y: 446 }));
-    this.net = ptxt('● conexión inestable', { size: 26, color: 0xffc83d, x: 880, y: 50 });
+    this.addChild(ptxt(L('Carlos Méndez · Gerente General', 'Carlos Méndez · General Manager'), { size: 30, x: 226, y: 446 }));
+    this.net = ptxt(L('● conexión inestable', '● unstable connection'), { size: 26, color: 0xffc83d, x: 880, y: 50 });
     this.addChild(this.net);
     this.talking = true;
   }
@@ -517,7 +523,7 @@ export class VideoCall extends Container {
     }
     this.face.clear().rect(210, 50, 860, 430).fill(0x050608);
     this.glitch.clear();
-    this.net.text = '● LLAMADA FINALIZADA';
+    this.net.text = L('● LLAMADA FINALIZADA', '● CALL ENDED');
     this.net.style.fill = C.red;
     this.update = () => {};
   }
@@ -537,8 +543,8 @@ export class ReportForm extends Container {
     const win = rpgWindow(1160, 640);
     win.position.set(60, 40);
     this.addChild(win);
-    this.addChild(ptxt('INFORME DE INCIDENTE PARA EL SOC', { size: 40, color: SEK.green, x: 100, y: 60 }));
-    this.addChild(ptxt('Usa ◀ ▶ para elegir la opción correcta de cada campo.', { size: 26, color: 0xa3a3a3, x: 100, y: 104 }));
+    this.addChild(ptxt(L('INFORME DE INCIDENTE PARA EL SOC', 'INCIDENT REPORT FOR THE SOC'), { size: 40, color: SEK.green, x: 100, y: 60 }));
+    this.addChild(ptxt(L('Usa ◀ ▶ para elegir la opción correcta de cada campo.', 'Use ◀ ▶ to choose the correct option for each field.'), { size: 26, color: 0xa3a3a3, x: 100, y: 104 }));
     this.rows = fields.map((f, i) => {
       const y = 150 + i * 92;
       const row = new Container();
@@ -553,9 +559,9 @@ export class ReportForm extends Container {
       this.addChild(row);
       return row;
     });
-    const ok = new PixelButton('Enviar al SOC', { w: 260, h: 52, size: 28, color: C.green, onClick: () => onSubmit([...this.values]) });
+    const ok = new PixelButton(L('Enviar al SOC', 'Send to SOC'), { w: 260, h: 52, size: 28, color: C.green, onClick: () => onSubmit([...this.values]) });
     ok.position.set(740, 614);
-    const close = new PixelButton('Cerrar', { w: 160, h: 52, size: 28, onClick: () => onClose() });
+    const close = new PixelButton(L('Cerrar', 'Close'), { w: 160, h: 52, size: 28, onClick: () => onClose() });
     close.position.set(1020, 614);
     this.addChild(ok, close);
     this.onClose = onClose;

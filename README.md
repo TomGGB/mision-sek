@@ -33,7 +33,13 @@ Cada error resta tiempo. Al final recibes un rango de S a C, un resumen de 10 le
 
 **Personajes:** la agente (tú), Luis (guardia), Marco (falso técnico), Camila (compañera), Joaquín (gerente), el deepfake de Carlos Méndez y la Directora Paz (epílogo).
 
-**Controles:** WASD o flechas para moverte, también en diagonal (Shift para correr) · E o Espacio para interactuar · Tab/I mochila y misiones · H pista · Esc pausa. En pantallas táctiles aparece un control en pantalla.
+**Controles:** WASD o flechas para moverte, también en diagonal (Shift para correr) · E o Espacio para interactuar · Tab/I mochila y misiones · H pista · Esc pausa.
+- **Control (gamepad):** stick o cruceta para moverte, A interactuar, B volver, X escanear, Y pista, LB/RB correr o esquivar, Select mochila y Start pausa.
+- **Celular y tablet:** joystick flotante de 8 direcciones y botones grandes; aviso para girar el teléfono y pantalla completa horizontal en Android.
+
+**Idiomas:** español e inglés (botón ES/EN de la portada u Opciones). Los textos viven junto al código con `L('español', 'English')` (`src/i18n.js`) y el guion en `story.es.js` / `story.en.js`.
+
+**Escenas animadas:** la llegada al edificio SEK, el brote del ransomware en la oficina y la red restaurada al final (`cutscenes.js`); se saltan con Espacio o un toque.
 
 **Guardado automático:** la partida se guarda al cambiar de sala, completar misiones, conseguir objetos, cada 20 segundos y al cerrar o recargar la página. La portada muestra **Continuar** si hay una partida guardada.
 
@@ -51,7 +57,7 @@ npm run build    # versión estática en dist/
 
 | Archivo | Contenido |
 | --- | --- |
-| `story.js` | Guion, objetivos por acto, pistas, correos, SIEM, respaldos, informe y lecciones |
+| `story.es.js`, `story.en.js` | Guion en español e inglés: objetivos, pistas, correos, SIEM, respaldos, informe y lecciones |
 | `maps.js` | Las 3 salas: tiles, muebles, NPCs y salidas |
 | `EscapeScene.js` | Exploración, transiciones, inventario, temporizador y lógica de cada puzle |
 | `widgets.js` | Puzles interactivos: teclado/MFA, correo, lista de verificación, switch, respaldos, César, videollamada, informe |
@@ -59,4 +65,6 @@ npm run build    # versión estática en dist/
 | `chars.js` | Personajes chibi 48×48 con 4 direcciones y 3 cuadros de caminata |
 | `art.js`, `art2.js`, `pixel.js` | Pixel art procedural y animaciones |
 | `ui.js` | Ventanas, diálogos y menús estilo RPG Maker |
+| `cutscenes.js` | Escenas animadas (llegada, brote y victoria) |
+| `touchpad.js` | Joystick y botones táctiles |
 | `dungeon.js` | Minijuego de acción "La red por dentro" |

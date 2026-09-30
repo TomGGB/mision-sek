@@ -3,16 +3,18 @@ import { W, H, SEK } from '../theme.js';
 import { sfx, applyVolumes } from '../sfx.js';
 import { settings, saveSettings } from '../settings.js';
 import { rpgWindow, ptxt, blocker, PixelButton } from './ui.js';
+import { L, setLang } from '../i18n.js';
 
 // Filas del menú de opciones. Los volúmenes van de 0 a 10; el resto son listas de valores.
 const ROWS = [
-  { key: 'master', label: 'Volumen general', slider: true },
-  { key: 'music', label: 'Música', slider: true },
-  { key: 'sfx', label: 'Efectos y voces', slider: true },
-  { key: 'textSpeed', label: 'Velocidad del texto', values: ['Lenta', 'Normal', 'Rápida', 'Instantánea'] },
-  { key: 'run', label: 'Correr', values: ['Mantener Shift', 'Siempre'] },
-  { key: 'touch', label: 'Controles táctiles', values: ['Automático', 'Siempre', 'Nunca'], note: 'se aplica al volver a entrar' },
-  { key: 'fullscreen', label: 'Pantalla completa', values: ['No', 'Sí'], action: true },
+  { key: 'lang', label: 'Idioma / Language', values: ['Español', 'English'], action: true },
+  { key: 'master', label: L('Volumen general', 'Master volume'), slider: true },
+  { key: 'music', label: L('Música', 'Music'), slider: true },
+  { key: 'sfx', label: L('Efectos y voces', 'Effects and voices'), slider: true },
+  { key: 'textSpeed', label: L('Velocidad del texto', 'Text speed'), values: L(['Lenta', 'Normal', 'Rápida', 'Instantánea'], ['Slow', 'Normal', 'Fast', 'Instant']) },
+  { key: 'run', label: L('Correr', 'Run'), values: L(['Mantener Shift', 'Siempre'], ['Hold Shift', 'Always']) },
+  { key: 'touch', label: L('Controles táctiles', 'Touch controls'), values: L(['Automático', 'Siempre', 'Nunca'], ['Automatic', 'Always', 'Never']), note: L('se aplica al volver a entrar', 'applies next time you enter') },
+  { key: 'fullscreen', label: L('Pantalla completa', 'Fullscreen'), values: L(['No', 'Sí'], ['Off', 'On']), action: true },
 ];
 
 /** Panel de opciones (portada y pausa). Flechas ↑↓ elegir, ←→ cambiar, Esc volver. */
@@ -25,17 +27,17 @@ export class OptionsPanel extends Container {
     b.on('pointertap', () => this.close());
     this.addChild(b);
     const w = 820;
-    const h = 600;
+    const h = 660;
     this.x0 = W / 2 - w / 2;
     this.y0 = H / 2 - h / 2;
     const win = rpgWindow(w, h);
     win.position.set(this.x0, this.y0);
     win.eventMode = 'static';
-    this.addChild(win, ptxt('OPCIONES', { size: 32, color: SEK.green, x: this.x0 + 32, y: this.y0 + 22, spacing: 4 }));
-    this.addChild(ptxt('↑↓ elegir · ←→ cambiar · Esc volver', { size: 22, color: SEK.dim, anchor: [1, 0], x: this.x0 + w - 32, y: this.y0 + 30 }));
+    this.addChild(win, ptxt(L('OPCIONES', 'OPTIONS'), { size: 32, color: SEK.green, x: this.x0 + 32, y: this.y0 + 22, spacing: 4 }));
+    this.addChild(ptxt(L('↑↓ elegir · ←→ cambiar · Esc volver', '↑↓ select · ←→ change · Esc back'), { size: 22, color: SEK.dim, anchor: [1, 0], x: this.x0 + w - 32, y: this.y0 + 30 }));
     this.rows = new Container();
     this.addChild(this.rows);
-    const back = new PixelButton('Volver', { w: 160, h: 50, size: 28, primary: true, onClick: () => this.close() });
+    const back = new PixelButton(L('Volver', 'Back'), { w: 160, h: 50, size: 28, primary: true, onClick: () => this.close() });
     back.position.set(this.x0 + w - 192, this.y0 + h - 74);
     this.addChild(back);
     this.render();
@@ -43,11 +45,17 @@ export class OptionsPanel extends Container {
 
   value(r) {
     if (r.key === 'fullscreen') return document.fullscreenElement ? 1 : 0;
+    if (r.key === 'lang') return settings.lang === 'en' ? 1 : 0;
     return settings[r.key];
   }
 
   change(i, d) {
     const r = ROWS[i];
+    if (r.key === 'lang') {
+      sfx.click();
+      setLang(settings.lang === 'en' ? 'es' : 'en'); // guarda y recarga la página
+      return;
+    }
     if (r.key === 'fullscreen') {
       try {
         if (document.fullscreenElement) document.exitFullscreen();
@@ -69,7 +77,7 @@ export class OptionsPanel extends Container {
   render() {
     this.rows.removeChildren().forEach((c) => c.destroy({ children: true }));
     ROWS.forEach((r, i) => {
-      const y = this.y0 + 84 + i * 64;
+      const y = this.y0 + 84 + i * 60;
       const x = this.x0 + 32;
       const on = i === this.sel;
       const row = new Container();

@@ -2,6 +2,8 @@
 // Tiles: T muro superior · U muro alto · L muro bajo · V ventanal · . piso · s piso técnico
 //        m mármol · r alfombra ejecutiva · X salida · D puerta de la sala de servidores
 
+import { L } from '../i18n.js';
+
 export const RW = 24;
 export const RH = 15;
 
@@ -18,7 +20,7 @@ function base(floor, { windowsLeft = false, windowsRight = false } = {}) {
 export const MAPS = {
   // ═════════════════════════ RECEPCIÓN ═════════════════════════
   lobby: {
-    name: 'Recepción',
+    name: L('Recepción', 'Reception'),
     alarm: () => false,
     grid() {
       const g = base('m', { windowsLeft: true });
@@ -54,7 +56,7 @@ export const MAPS = {
 
   // ═════════════════════════ OFICINA + SALA DE SERVIDORES ═════════════════════════
   office: {
-    name: 'Oficina',
+    name: L('Oficina', 'Office'),
     alarm: (f) => !f.contain,
     grid() {
       const g = base('.', { windowsLeft: true });
@@ -128,7 +130,7 @@ export const MAPS = {
 
   // ═════════════════════════ GERENCIA ═════════════════════════
   gerencia: {
-    name: 'Gerencia',
+    name: L('Gerencia', 'Management'),
     alarm: (f) => !f.contain,
     grid() {
       const g = base('r', { windowsRight: true });

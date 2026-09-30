@@ -8,6 +8,7 @@ const DEFAULTS = {
   textSpeed: 1, // 0 lenta · 1 normal · 2 rápida · 3 instantánea
   run: 0, // 0 mantener Shift · 1 correr siempre
   touch: 0, // 0 automático · 1 siempre · 2 nunca
+  lang: (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en', // idioma de la interfaz
 };
 
 function load() {

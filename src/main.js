@@ -1,8 +1,15 @@
 import { Application, Container, Graphics } from 'pixi.js';
-import { W, H, C } from './theme.js';
+import { W, H, C, PIXEL } from './theme.js';
 import { txt } from './ui.js';
 import { updateTweens, clearTweens, tween } from './tween.js';
 import { TitleScene } from './scenes/TitleScene.js';
+import { L } from './i18n.js';
+import { initGamepad } from './gamepad.js';
+import { initMobile } from './mobile.js';
+import { sfx } from './sfx.js';
+
+document.documentElement.lang = L('es', 'en');
+document.title = L('Misión SEK · Contrarreloj', 'SEK Mission: Countdown');
 
 /** Fondo animado: cuadrícula + dígitos binarios cayendo. */
 class Background extends Container {
@@ -34,6 +41,8 @@ class Background extends Container {
     }
   }
 }
+
+initMobile();
 
 (async () => {
   // Espera las fuentes pixel (máx. 2,5 s: si no hay conexión se usa la fuente de respaldo)
@@ -91,6 +100,17 @@ class Background extends Container {
     updateTweens(ticker.deltaMS);
     bg.update(dt);
     current?.update?.(dt);
+  });
+
+  // Aviso al conectar un control
+  initGamepad(() => {
+    sfx.good();
+    const t = txt(L('CONTROL CONECTADO', 'CONTROLLER CONNECTED'), { font: PIXEL, size: 28, color: C.green, anchor: [0.5, 0], x: W / 2, y: 10 });
+    const box = new Graphics().rect(W / 2 - t.width / 2 - 20, 6, t.width + 40, 40).fill({ color: 0x000000, alpha: 0.8 }).stroke({ width: 2, color: C.green });
+    const toast = new Container();
+    toast.addChild(box, t);
+    root.addChild(toast);
+    setTimeout(() => toast.destroy({ children: true }), 2600);
   });
 
   game.goto(TitleScene);

@@ -11,6 +11,7 @@ import { rpgWindow, ptxt, DialogBox, MenuList, blocker, WIN_BG } from './ui.js';
 import { Closeup, paper, whiteboard, calendar, photo, ransomScreen, terminal, fakeBadge, laptopSticker, envelope } from './closeups.js';
 import { Keypad, EmailClient, Checklist, PatchPanel, BackupTerminal, CipherBoard, VideoCall, ReportForm, totp } from './widgets.js';
 import * as S from './story.js';
+import { L } from '../i18n.js';
 import { EscapeResult } from './EscapeResult.js';
 import { InventoryMenu } from './menu.js';
 import { NetDungeon } from './dungeon.js';
@@ -19,6 +20,8 @@ import { music } from '../music.js';
 import { settings, wantsTouch } from '../settings.js';
 import { saveGame, loadGame, clearGame } from './save.js';
 import { OptionsPanel } from './options.js';
+import { TouchPad } from './touchpad.js';
+import { ArrivalCutscene, OutbreakCutscene, VictoryCutscene } from './cutscenes.js';
 
 const OX = (W - RW * T) / 2; // centra la sala en pantalla
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -29,11 +32,11 @@ const TURN_DELAY = 0.07; // un toque corto solo gira al personaje
 const WALK = [0, 1, 2, 1]; // ciclo de caminata estilo RPG Maker
 const GLOW = { locked: 0xffc83d, ransom: 0xff3b5c, unlocked: 0xd4d4d4, on: 0x2bff88, terminal: 0x2bff88, siem: 0xff3b5c, off: 0 };
 const ITEMS = {
-  usb: { name: 'USB sospechoso', color: 0xd11f3a },
-  phone: { name: 'Teléfono de Pedro', color: 0xd4d4d4 },
-  card: { name: 'Tarjeta de TI', color: 0x00e5ff },
-  envelope: { name: 'Credencial de emergencia', color: 0xe8dcc0 },
-  paper: { name: 'Papel con claves', color: 0xf7f5ee },
+  usb: { name: L('USB sospechoso', 'Suspicious USB'), color: 0xd11f3a },
+  phone: { name: L('Teléfono de Pedro', "Pedro's phone"), color: 0xd4d4d4 },
+  card: { name: L('Tarjeta de TI', 'IT access card'), color: 0x00e5ff },
+  envelope: { name: L('Credencial de emergencia', 'Emergency credential'), color: 0xe8dcc0 },
+  paper: { name: L('Papel con claves', 'Password note'), color: 0xf7f5ee },
 };
 const TILE_NAMES = { T: 'wallTop', U: 'wallUpper', L: 'wallLower', V: 'windowWall', '.': 'floor', s: 'serverFloor', D: 'serverFloor' };
 const TILE2_NAMES = { m: 'marble', r: 'carpetExec' };
@@ -132,7 +135,7 @@ export class EscapeScene extends Container {
   saveBadge() {
     this.badge?.destroy({ children: true });
     const c = new Container();
-    const t = ptxt('💾 PROGRESO GUARDADO', { size: 22, color: SEK.green, anchor: [1, 0.5], x: W - 30, y: H - 30, spacing: 2 });
+    const t = ptxt(L('💾 PROGRESO GUARDADO', '💾 PROGRESS SAVED'), { size: 22, color: SEK.green, anchor: [1, 0.5], x: W - 30, y: H - 30, spacing: 2 });
     c.addChild(new Graphics().rect(W - t.width - 46, H - 50, t.width + 32, 40).fill({ color: SEK.bg, alpha: 0.85 }).rect(W - t.width - 46, H - 50, 3, 40).fill(SEK.green), t);
     this.topHud.addChild(c);
     this.badge = c;
@@ -152,7 +155,7 @@ export class EscapeScene extends Container {
     this.actNum = this.currentAct();
     this.loadMap(save.mapId, save.pos);
     this.mode = 'explore';
-    this.toast('▶ PARTIDA RECUPERADA', SEK.green);
+    this.toast(L('▶ PARTIDA RECUPERADA', '▶ GAME RESTORED'), SEK.green);
   }
 
   // ═════════════════════════ Mapas ═════════════════════════
@@ -521,8 +524,8 @@ export class EscapeScene extends Container {
     const active = S.QUEST_ORDER.filter((id) => this.quests.get(id) === 'active')
       .sort((a, b) => (S.QUESTS[b].main ? 1 : 0) - (S.QUESTS[a].main ? 1 : 0))
       .slice(0, 4);
-    const lines = [['MISIONES', SEK.green], ...active.map((id) => [`${S.QUESTS[id].main ? '◆' : '◇'} ${S.QUESTS[id].title}`, SEK.text])];
-    if (!active.length) lines.push(['— explora y habla con la gente —', SEK.dim]);
+    const lines = [[L('MISIONES', 'QUESTS'), SEK.green], ...active.map((id) => [`${S.QUESTS[id].main ? '◆' : '◇'} ${S.QUESTS[id].title}`, SEK.text])];
+    if (!active.length) lines.push([L('— explora y habla con la gente —', '— explore and talk to people —'), SEK.dim]);
     lines.forEach(([l, color], i) => {
       const t = ptxt(l, { size: 24, color, x: 16, y: 8 + i * 26, spacing: i ? 0 : 3 });
       this.objBox.addChild(new Graphics().rect(10, 8 + i * 26, t.width + 12, 26).fill({ color: SEK.bg, alpha: 0.82 }).rect(10, 8 + i * 26, 3, 26).fill(SEK.green), t);
@@ -530,7 +533,7 @@ export class EscapeScene extends Container {
 
     for (const c of this.hintBox.removeChildren()) c.destroy();
     if (this.hintTimer > 0) {
-      const t1 = ptxt('> PISTA', { size: 24, color: SEK.green, x: 500, y: 8, spacing: 2 });
+      const t1 = ptxt(L('> PISTA', '> HINT'), { size: 24, color: SEK.green, x: 500, y: 8, spacing: 2 });
       const t2 = ptxt(S.hint(f).toUpperCase(), { size: 24, color: SEK.text, x: 500, y: 34, wrap: 540 });
       this.hintBox.addChild(
         new Graphics().rect(494, 8, t1.width + 12, 26).fill({ color: SEK.bg, alpha: 0.82 }),
@@ -539,18 +542,18 @@ export class EscapeScene extends Container {
         t2
       );
     } else {
-      const k = ptxt('H · PISTA     TAB · MENÚ', { size: 22, color: SEK.dim, x: 500, y: 10, spacing: 1 });
+      const k = ptxt(L('H · PISTA     TAB · MENÚ', 'H · HINT     TAB · MENU'), { size: 22, color: SEK.dim, x: 500, y: 10, spacing: 1 });
       this.hintBox.addChild(new Graphics().rect(494, 8, k.width + 12, 26).fill({ color: SEK.bg, alpha: 0.7 }), k);
     }
 
     const nb = Object.keys(f.bonus ?? {}).length;
-    this.bonusTxt.text = `★ BUENAS PRÁCTICAS ${nb}/${S.BONUSES.length}`;
+    this.bonusTxt.text = L(`★ BUENAS PRÁCTICAS ${nb}/${S.BONUSES.length}`, `★ GOOD PRACTICES ${nb}/${S.BONUSES.length}`);
 
     // Inventario
     for (const c of this.invBox.removeChildren()) c.destroy({ children: true });
     if (this.items.length) {
       const bg = new Graphics().roundRect(10, H - 62, 16 + this.items.length * 56, 52, 8).fill({ color: 0x000000, alpha: 0.72 });
-      this.invBox.addChild(bg, ptxt('OBJETOS · TAB', { size: 20, color: SEK.green, x: 18, y: H - 84, spacing: 2 }));
+      this.invBox.addChild(bg, ptxt(L('OBJETOS · TAB', 'ITEMS · TAB'), { size: 20, color: SEK.green, x: 18, y: H - 84, spacing: 2 }));
       this.items.forEach((id, i) => {
         const x = 18 + i * 56;
         const slot = new Container();
@@ -596,7 +599,7 @@ export class EscapeScene extends Container {
     sfx.itemGet();
     const [name, desc] = S.ITEM_INFO[id];
     this.pendingSave = true;
-    await this.say([`¡Obtuviste: ${name}!`, desc]);
+    await this.say([L(`¡Obtuviste: ${name}!`, `You got: ${name}!`), desc]);
     show.destroy({ children: true });
     mini.destroy();
   }
@@ -627,7 +630,7 @@ export class EscapeScene extends Container {
     const t = txt(`+${fmt(S.BONUS_TIME)}`, { font: PIXEL, size: 48, color: SEK.lime, anchor: 0.5, x: W - 109, y: 150 });
     this.fx.addChild(t);
     tween(t, { y: 190, alpha: 0 }, { dur: 1600, fn: ease.outCubic }).then(() => !t.destroyed && t.destroy());
-    this.toast(`★ BUENA PRÁCTICA: ${S.BONUSES.find((b) => b.id === id).label}`, SEK.lime);
+    this.toast(L(`★ BUENA PRÁCTICA: ${S.BONUSES.find((b) => b.id === id).label}`, `★ GOOD PRACTICE: ${S.BONUSES.find((b) => b.id === id).label}`), SEK.lime);
     this.refreshHud();
   }
 
@@ -641,7 +644,7 @@ export class EscapeScene extends Container {
   discover(id) {
     if (this.quests.has(id)) return;
     this.quests.set(id, 'active');
-    this.questPopup('NUEVA MISIÓN', S.QUESTS[id], false);
+    this.questPopup(L('NUEVA MISIÓN', 'NEW QUEST'), S.QUESTS[id], false);
     this.refreshHud();
   }
 
@@ -650,7 +653,7 @@ export class EscapeScene extends Container {
     this.discover(id);
     if (this.quests.get(id) !== 'active') return;
     this.quests.set(id, good ? 'done' : 'failed');
-    if (good) this.questPopup('MISIÓN COMPLETADA', S.QUESTS[id], true);
+    if (good) this.questPopup(L('MISIÓN COMPLETADA', 'QUEST COMPLETE'), S.QUESTS[id], true);
     this.pendingSave = true;
     this.refreshHud();
   }
@@ -662,7 +665,7 @@ export class EscapeScene extends Container {
       const q = S.QUESTS[id];
       if (st === 'active' && q.main && q.done(f)) {
         this.quests.set(id, 'done');
-        this.questPopup('MISIÓN COMPLETADA', q, true);
+        this.questPopup(L('MISIÓN COMPLETADA', 'QUEST COMPLETE'), q, true);
         this.pendingSave = true;
       }
     }
@@ -818,15 +821,36 @@ export class EscapeScene extends Container {
     black.destroy();
   }
 
+  /** Reproduce una cinemática sin cambiar el modo del juego (el reloj se detiene). */
+  cinematic(Scene) {
+    return new Promise((resolve) => {
+      this.cinema = true;
+      this.held = [];
+      const topWas = this.topHud.visible;
+      this.topHud.visible = false;
+      const c = new Scene(() => {
+        this.stack = this.stack.filter((x) => x !== c);
+        if (!c.destroyed) c.destroy({ children: true });
+        this.cinema = false;
+        this.topHud.visible = topWas;
+        resolve();
+      });
+      this.stack.push(c);
+      this.overlays.addChild(c);
+    });
+  }
+
   async intro() {
+    await this.cinematic(ArrivalCutscene);
     await this.blackText(S.INTRO);
     this.banner(S.ACTS[0].title);
-    await this.say(['(Primer día en SEK... y el SOC ya reporta actividad extraña. Mejor hablo con el guardia.)', 'Muévete con WASD o las flechas. Interactúa con E o Espacio. Tab abre tus objetos y misiones; H muestra una pista.']);
+    await this.say(L(['(Primer día en SEK... y el SOC ya reporta actividad extraña. Mejor hablo con el guardia.)', 'Muévete con WASD o las flechas. Interactúa con E o Espacio. Tab abre tus objetos y misiones; H muestra una pista.'], ['(First day at SEK... and the SOC is already reporting strange activity. I should talk to the guard.)', 'Move with WASD or the arrow keys. Interact with E or Space. Tab opens your items and quests; H shows a hint.']));
     this.mode = 'explore';
   }
 
   async startAct2() {
     this.f.act2 = true;
+    await this.cinematic(OutbreakCutscene);
     sfx.alarm();
     await this.say(S.ACT2_INTRO);
     this.refreshHud();
@@ -868,7 +892,7 @@ export class EscapeScene extends Container {
     this.refreshHud();
     if (this.items.includes('usb')) {
       this.removeItem('usb');
-      await this.say(['Me entregas el USB sin conectarlo.', '"Buena decisión. Un USB tirado con una etiqueta tentadora es un truco clásico: se llama baiting. TI lo analizará en un equipo aislado."'], { speaker: 'Luis' });
+      await this.say(L(['Me entregas el USB sin conectarlo.', '"Buena decisión. Un USB tirado con una etiqueta tentadora es un truco clásico: se llama baiting. TI lo analizará en un equipo aislado."'], ['You hand over the USB without plugging it in.', '"Good call. A USB left lying around with a tempting label is a classic trick: it\'s called baiting. IT will analyze it on an isolated machine."']), { speaker: 'Luis' });
       this.complete('usb');
       return;
     }
@@ -881,29 +905,29 @@ export class EscapeScene extends Container {
     this.refreshHud();
     if (!f.askedId) {
       await this.say(S.MARCO_ASK, { speaker: 'Marco' });
-      const i = await this.ask('¿Qué haces?', S.MARCO_CHOICES);
+      const i = await this.ask(L('¿Qué haces?', 'What do you do?'), S.MARCO_CHOICES);
       if (i === 0) {
         this.penalty(45);
-        return this.say(['Eso se llama TAILGATING: colarse detrás de alguien con acceso.', 'Nunca dejes pasar a nadie sin credencial, aunque parezca amable o tenga prisa. Mejor verifica quién es.']);
+        return this.say(L(['Eso se llama TAILGATING: colarse detrás de alguien con acceso.', 'Nunca dejes pasar a nadie sin credencial, aunque parezca amable o tenga prisa. Mejor verifica quién es.'], ['That\'s called TAILGATING: slipping in behind someone with access.', 'Never let anyone in without a badge, even if they seem nice or in a hurry. Verify who they are.']));
       }
-      if (i === 2) return this.say('"El guardia está ocupado, amigo... solo necesito que me abras."', { speaker: 'Marco' });
+      if (i === 2) return this.say(L('"El guardia está ocupado, amigo... solo necesito que me abras."', '"The guard is busy, pal... I just need you to open the door."'), { speaker: 'Marco' });
       f.askedId = true;
       this.refreshHud();
-      await this.say('"Claro, aquí tiene."', { speaker: 'Marco' });
+      await this.say(L('"Claro, aquí tiene."', '"Sure, here you go."'), { speaker: 'Marco' });
       await this.show(fakeBadge());
-      return this.say('Una credencial de "PrintFix" sin fecha de vigencia... ¿Será un proveedor autorizado? Debería revisar el sistema de visitas del mesón.');
+      return this.say(L('Una credencial de "PrintFix" sin fecha de vigencia... ¿Será un proveedor autorizado? Debería revisar el sistema de visitas del mesón.', 'A "PrintFix" badge with no expiry date... Is this an authorized vendor? I should check the visitor system at the front desk.'));
     }
-    if (!f.checkedVisitors) return this.say('"¿Y? ¿Me deja pasar o no?"', { speaker: 'Marco' });
-    const i = await this.ask('Revisaste el sistema de visitas. ¿Qué le dices a Marco?', S.MARCO_CONFRONT);
+    if (!f.checkedVisitors) return this.say(L('"¿Y? ¿Me deja pasar o no?"', '"So? Are you letting me in or not?"'), { speaker: 'Marco' });
+    const i = await this.ask(L('Revisaste el sistema de visitas. ¿Qué le dices a Marco?', 'You checked the visitor system. What do you tell Marco?'), S.MARCO_CONFRONT);
     if (i === 1) {
       this.penalty(45);
-      return this.say('Dejar pasar a alguien no autorizado "solo esta vez" es exactamente lo que busca un intruso. ¡Repiénsalo!');
+      return this.say(L('Dejar pasar a alguien no autorizado "solo esta vez" es exactamente lo que busca un intruso. ¡Repiénsalo!', 'Letting someone unauthorized in "just this once" is exactly what an intruder wants. Think again!'));
     }
     if (i === 2) {
       this.penalty(20);
-      return this.say('Nunca verifiques con los datos que te da el propio sospechoso: el número de su tarjeta podría ser de un cómplice. Usa los canales oficiales.');
+      return this.say(L('Nunca verifiques con los datos que te da el propio sospechoso: el número de su tarjeta podría ser de un cómplice. Usa los canales oficiales.', 'Never verify using details the suspect gives you: the number on their card could belong to an accomplice. Use official channels.'));
     }
-    await this.say(['"Eh... bueno... mejor vuelvo otro día. ¡Adiós!"'], { speaker: 'Marco' });
+    await this.say(L(['"Eh... bueno... mejor vuelvo otro día. ¡Adiós!"'], ['"Uh... well... I\'ll come back another day. Bye!"']), { speaker: 'Marco' });
     const m = this.npc('marco');
     this.mode = 'overlay';
     const tail = [[16, 7], [15, 7], [14, 7], [13, 7], [13, 8], [13, 9], [13, 10], [13, 11], [13, 12], [13, 13]];
@@ -915,53 +939,53 @@ export class EscapeScene extends Container {
     if (free) await this.walkNpc(m, free);
     this.removeNpc(m);
     this.mode = 'explore';
-    await this.say(['Marco sale apresurado por la puerta principal.', 'Luis: "¡Bien hecho! Ante la duda, siempre verifica con el sistema oficial. Aviso a seguridad para revisar las cámaras."']);
+    await this.say(L(['Marco sale apresurado por la puerta principal.', 'Luis: "¡Bien hecho! Ante la duda, siempre verifica con el sistema oficial. Aviso a seguridad para revisar las cámaras."'], ['Marco hurries out through the main entrance.', 'Luis: "Well done! When in doubt, always check the official system. I\'ll ask security to review the cameras."']));
     this.complete('intruder');
   }
 
   async act_visitorPC() {
     this.f.checkedVisitors = true;
-    await this.show(paper('SISTEMA DE VISITAS', S.VISITOR_SYSTEM.slice(1), { w: 680, h: 540 }));
+    await this.show(paper(L('SISTEMA DE VISITAS', 'VISITOR SYSTEM'), S.VISITOR_SYSTEM.slice(1), { w: 680, h: 540 }));
     this.refreshHud();
-    return this.say('No hay ninguna mantención de impresoras hoy... y "PrintFix" no está en la lista de proveedores autorizados.');
+    return this.say(L('No hay ninguna mantención de impresoras hoy... y "PrintFix" no está en la lista de proveedores autorizados.', 'No printer maintenance is scheduled today... and "PrintFix" is not on the authorized vendor list.'));
   }
 
   async act_logbook() {
     this.f.checkedVisitors = true;
     await this.show(paper(S.LOGBOOK[0], S.LOGBOOK.slice(2), { rot: 0.02 }));
     this.refreshHud();
-    return this.say('Marco pidió la red Wi-Fi y preguntó por la oficina de TI... muy sospechoso.');
+    return this.say(L('Marco pidió la red Wi-Fi y preguntó por la oficina de TI... muy sospechoso.', 'Marco asked for the Wi-Fi and about the IT office... very suspicious.'));
   }
 
   async act_cctv() {
     this.f.cctvSeen = true;
-    await this.show(terminal('CÁMARAS · PISO 1', ['CAM-1 Entrada ......... normal', 'CAM-2 Sala de espera .. persona agachada junto al sofá 08:29', 'CAM-3 Mesón ........... normal', 'CAM-4 Pasillo oficina . intento de apertura 08:36  CRÍTICO']));
-    return this.say('Alguien se agachó junto al sofá antes de las 08:30... y el visitante intentó abrir la puerta de la oficina.');
+    await this.show(terminal(L('CÁMARAS · PISO 1', 'CAMERAS · FLOOR 1'), L(['CAM-1 Entrada ......... normal', 'CAM-2 Sala de espera .. persona agachada junto al sofá 08:29', 'CAM-3 Mesón ........... normal', 'CAM-4 Pasillo oficina . intento de apertura 08:36  CRÍTICO'], ['CAM-1 Entrance ........ normal', 'CAM-2 Waiting room .... person crouching by the sofa 08:29', 'CAM-3 Front desk ...... normal', 'CAM-4 Office hallway .. attempt to open door 08:36  CRITICAL'])));
+    return this.say(L('Alguien se agachó junto al sofá antes de las 08:30... y el visitante intentó abrir la puerta de la oficina.', 'Someone crouched by the sofa before 08:30... and the visitor tried to open the office door.'));
   }
 
   async act_logo() {
-    return this.say('El logo de SEK brilla en la pared de recepción.');
+    return this.say(L('El logo de SEK brilla en la pared de recepción.', 'The SEK logo shines on the reception wall.'));
   }
 
   async act_usb() {
-    const i = await this.ask('Un pendrive rojo en el suelo. Tiene una etiqueta: "SUELDOS 2025 - CONFIDENCIAL". ¿Qué haces?', S.USB_CHOICES);
+    const i = await this.ask(L('Un pendrive rojo en el suelo. Tiene una etiqueta: "SUELDOS 2025 - CONFIDENCIAL". ¿Qué haces?', 'A red flash drive on the floor. Its label reads: "SALARIES 2025 - CONFIDENTIAL". What do you do?'), S.USB_CHOICES);
     if (i === 0) {
       this.penalty(45);
-      return this.say(['¡Alto! Conectar un USB desconocido puede instalar malware en segundos, incluso antes de abrir un archivo.', 'La etiqueta tentadora es el anzuelo. Nunca lo conectes.']);
+      return this.say(L(['¡Alto! Conectar un USB desconocido puede instalar malware en segundos, incluso antes de abrir un archivo.', 'La etiqueta tentadora es el anzuelo. Nunca lo conectes.'], ['Stop! Plugging in an unknown USB can install malware in seconds, even before you open a file.', 'The tempting label is the bait. Never plug it in.']));
     }
     if (i === 2) {
       this.penalty(20);
-      return this.say('Botarlo no basta: otra persona podría encontrarlo y conectarlo. TI debe analizarlo de forma segura.');
+      return this.say(L('Botarlo no basta: otra persona podría encontrarlo y conectarlo. TI debe analizarlo de forma segura.', 'Throwing it away isn\'t enough: someone else could find it and plug it in. IT must analyze it safely.'));
     }
     this.f.usbTaken = true;
     this.hideProp('usb');
     await this.addItem('usb');
-    return this.say('Lo guardas sin conectarlo. Se lo entregaré a Luis para que TI lo analice.');
+    return this.say(L('Lo guardas sin conectarlo. Se lo entregaré a Luis para que TI lo analice.', 'You pocket it without plugging it in. I\'ll give it to Luis so IT can analyze it.'));
   }
 
   async act_receptionPhone() {
     const f = this.f;
-    if (f.vishingDone) return this.say('El teléfono de recepción está en silencio.');
+    if (f.vishingDone) return this.say(L('El teléfono de recepción está en silencio.', 'The reception phone is silent.'));
     this.discover('vishing');
     f.vishingDone = true;
     if (this.ringer) {
@@ -969,8 +993,8 @@ export class EscapeScene extends Container {
       this.ringer.sprite.x = this.ringer.x;
       this.ringer = null;
     }
-    await this.say(S.VISHING.call, { speaker: 'Llamada entrante' });
-    const i = await this.ask('¿Qué haces?', S.VISHING.choices);
+    await this.say(S.VISHING.call, { speaker: L('Llamada entrante', 'Incoming call') });
+    const i = await this.ask(L('¿Qué haces?', 'What do you do?'), S.VISHING.choices);
     if (i === 0) {
       this.penalty(30);
       this.resolveSide('vishing', false);
@@ -988,20 +1012,20 @@ export class EscapeScene extends Container {
 
   async act_trash() {
     const f = this.f;
-    if (f.papersTaken) return this.say('Solo quedan envoltorios de galletas.');
+    if (f.papersTaken) return this.say(L('Solo quedan envoltorios de galletas.', 'Only cookie wrappers left.'));
     this.discover('shred');
-    const i = await this.ask(S.TRASH_NOTE + ' ¿Qué haces?', ['Dejarlo en la basura', 'Llevarlo a la trituradora']);
-    if (i === 0) return this.say('Cualquiera podría sacarlo de la basura y usarlo: se llama "dumpster diving". Los documentos sensibles se trituran.');
+    const i = await this.ask(S.TRASH_NOTE + L(' ¿Qué haces?', ' What do you do?'), L(['Dejarlo en la basura', 'Llevarlo a la trituradora'], ['Leave it in the trash', 'Take it to the shredder']));
+    if (i === 0) return this.say(L('Cualquiera podría sacarlo de la basura y usarlo: se llama "dumpster diving". Los documentos sensibles se trituran.', 'Anyone could pull it out of the trash and use it: that\'s called "dumpster diving". Sensitive documents get shredded.'));
     f.papersTaken = true;
     await this.addItem('paper');
-    return this.say('Lo guardas para destruirlo en la trituradora.');
+    return this.say(L('Lo guardas para destruirlo en la trituradora.', 'You keep it to destroy in the shredder.'));
   }
 
   async act_shredder() {
-    if (!this.items.includes('paper')) return this.say('Una trituradora de papel. Todo documento con información sensible debería terminar aquí.');
+    if (!this.items.includes('paper')) return this.say(L('Una trituradora de papel. Todo documento con información sensible debería terminar aquí.', 'A paper shredder. Every document with sensitive information should end up here.'));
     this.removeItem('paper');
     sfx.block();
-    await this.say('Trrrrr... El papel con las claves queda hecho tiras. Nadie podrá recuperarlo de la basura.');
+    await this.say(L('Trrrrr... El papel con las claves queda hecho tiras. Nadie podrá recuperarlo de la basura.', 'Bzzzzt... The password note is shredded to strips. No one can fish it out of the trash now.'));
     this.bonus('shred');
     this.resolveSide('shred', true);
   }
@@ -1045,7 +1069,7 @@ export class EscapeScene extends Container {
   async act_joaquinPhone() {
     const f = this.f;
     if (!f.deepfake) return this.say(S.SMISH.wait);
-    if (f.smishDone) return this.say('El celular de Joaquín ya no tiene mensajes sospechosos.');
+    if (f.smishDone) return this.say(L('El celular de Joaquín ya no tiene mensajes sospechosos.', 'Joaquín\'s phone has no more suspicious messages.'));
     this.discover('smish');
     const i = await this.ask(S.SMISH.text, S.SMISH.choices);
     if (i === 0) {
@@ -1072,70 +1096,77 @@ export class EscapeScene extends Container {
   async act_pablo() {
     const lines = S.pabloLine(this.f, this.f.metPablo);
     this.f.metPablo = true;
-    return this.say(lines, { speaker: 'Pablo Videla · Hacker ético' });
+    return this.say(lines, { speaker: L('Pablo Videla · Hacker ético', 'Pablo Videla · Ethical hacker') });
   }
 
   async act_whiteboard() {
     this.f.clueBoard = true;
     await this.show(whiteboard());
-    return this.say('Una nota de TI para Pedro... ¿usa su cumpleaños como PIN?');
+    return this.say(L('Una nota de TI para Pedro... ¿usa su cumpleaños como PIN?', 'An IT note for Pedro... does he use his birthday as his PIN?'));
   }
 
   async act_calendar() {
     await this.show(calendar());
-    return this.say('El 14 de marzo está marcado: cumpleaños de Pedro.');
+    return this.say(L('El 14 de marzo está marcado: cumpleaños de Pedro.', 'March 14 is circled: Pedro\'s birthday.'));
   }
 
   async act_photo() {
     await this.show(photo());
-    return this.say('Una foto de Pedro celebrando su cumpleaños.');
+    return this.say(L('Una foto de Pedro celebrando su cumpleaños.', 'A photo of Pedro celebrating his birthday.'));
   }
 
   async act_pcCamila() {
     this.f.sawRansom = true;
     this.refreshHud();
     await this.show(ransomScreen());
-    return this.say(['El PC de Camila está cifrado. Nunca se paga el rescate: no garantiza nada y financia a los criminales.', 'La pantalla dice que el origen es el PC de Pedro.']);
+    return this.say(L(['El PC de Camila está cifrado. Nunca se paga el rescate: no garantiza nada y financia a los criminales.', 'La pantalla dice que el origen es el PC de Pedro.'], ['Camila\'s PC is encrypted. Never pay the ransom: it guarantees nothing and funds criminals.', 'The screen says the source is Pedro\'s PC.']));
   }
 
   async act_papers() {
     await this.show(
-      paper('INFORME DE TI · Viernes', ['• PC-ANDRES enviado al servicio técnico.', '', '• Respaldos automáticos en BACKUP-SRV', '  cada hora + uno extra a las 08:30.', '  ¡Verificar SIEMPRE su hash antes de restaurar!', '', '• Cuenta de emergencia "break-glass":', '  sobre sellado en la caja fuerte de Gerencia.', '', '• La tarjeta de TI quedó en la oficina.'], { stamp: 'URGENTE', h: 560 })
+      paper(
+        L('INFORME DE TI · Viernes', 'IT REPORT · Friday'),
+        L(
+          ['• PC-ANDRES enviado al servicio técnico.', '', '• Respaldos automáticos en BACKUP-SRV', '  cada hora + uno extra a las 08:30.', '  ¡Verificar SIEMPRE su hash antes de restaurar!', '', '• Cuenta de emergencia "break-glass":', '  sobre sellado en la caja fuerte de Gerencia.', '', '• La tarjeta de TI quedó en la oficina.'],
+          ['• PC-ANDRES sent in for repair.', '', '• Automatic backups on BACKUP-SRV', '  every hour + an extra one at 08:30.', '  ALWAYS verify the hash before restoring!', '', '• "Break-glass" emergency account:', '  sealed envelope in the Management safe.', '', '• The IT access card was left in the office.']
+        ),
+        { stamp: L('URGENTE', 'URGENT'), h: 560 }
+      )
     );
-    return this.say('Esto será útil: la cuenta de emergencia del servidor de respaldos está en Gerencia.');
+    return this.say(L('Esto será útil: la cuenta de emergencia del servidor de respaldos está en Gerencia.', 'This will help: the backup server\'s emergency account is in Management.'));
   }
 
   async act_printer() {
     this.f.sawDiagram = true;
     this.refreshHud();
-    await this.show(paper('DIAGRAMA DE RED (impreso 08:02)', S.DIAGRAM, { rot: 0.015 }));
-    return this.say('El diagrama indica qué equipo va en cada puerto del switch... pero el puerto 06 quedó cubierto por una mancha de café.');
+    await this.show(paper(L('DIAGRAMA DE RED (impreso 08:02)', 'NETWORK DIAGRAM (printed 08:02)'), S.DIAGRAM, { rot: 0.015 }));
+    return this.say(L('El diagrama indica qué equipo va en cada puerto del switch... pero el puerto 06 quedó cubierto por una mancha de café.', 'The diagram shows which device goes on each switch port... but port 06 is covered by a coffee stain.'));
   }
 
   async act_coat() {
-    if (this.f.hasPhone) return this.say('La chaqueta verde de Pedro.');
+    if (this.f.hasPhone) return this.say(L('La chaqueta verde de Pedro.', 'Pedro\'s green jacket.'));
     this.f.hasPhone = true;
     await this.addItem('phone');
-    return this.say(['En el bolsillo de la chaqueta de Pedro está su teléfono.', 'Pedro autorizó por mensaje usarlo para investigar. (Un teléfono sin bloqueo en una chaqueta... otro riesgo físico.)']);
+    return this.say(L(['En el bolsillo de la chaqueta de Pedro está su teléfono.', 'Pedro autorizó por mensaje usarlo para investigar. (Un teléfono sin bloqueo en una chaqueta... otro riesgo físico.)'], ['Pedro\'s phone is in his jacket pocket.', 'Pedro texted permission to use it for the investigation. (An unlocked phone in a jacket... another physical risk.)']));
   }
 
   async act_boxes() {
-    if (this.f.hasCard) return this.say('Solo quedan cajas vacías.');
+    if (this.f.hasCard) return this.say(L('Solo quedan cajas vacías.', 'Only empty boxes left.'));
     this.f.hasCard = true;
     await this.addItem('card');
-    return this.say(['Entre las cajas encuentras... ¡una TARJETA DE ACCESO de TI!', 'Alguien la dejó aquí sin vigilancia. Las credenciales físicas deben protegerse tanto como las contraseñas.']);
+    return this.say(L(['Entre las cajas encuentras... ¡una TARJETA DE ACCESO de TI!', 'Alguien la dejó aquí sin vigilancia. Las credenciales físicas deben protegerse tanto como las contraseñas.'], ['Among the boxes you find... an IT ACCESS CARD!', 'Someone left it here unattended. Physical credentials need as much protection as passwords.']));
   }
 
   async act_door() {
     const f = this.f;
     if (f.doorOpen) return;
-    if (!f.hasCard) return this.say('Sala de servidores. El lector de tarjetas dice: ACCESO RESTRINGIDO.');
+    if (!f.hasCard) return this.say(L('Sala de servidores. El lector de tarjetas dice: ACCESO RESTRINGIDO.', 'Server room. The card reader says: RESTRICTED ACCESS.'));
     f.doorOpen = true;
     sfx.door();
     this.door.gotoAndPlay(0);
     this.drawDoorLed();
     this.refreshHud();
-    return this.say('Acercas la tarjeta al lector... ¡Clic! La puerta de la sala de servidores se abre.');
+    return this.say(L('Acercas la tarjeta al lector... ¡Clic! La puerta de la sala de servidores se abre.', 'You hold the card to the reader... Click! The server room door opens.'));
   }
 
   async act_pcAndres() {
@@ -1147,15 +1178,15 @@ export class EscapeScene extends Container {
     if (!f.pinOk) {
       f.triedPin = true;
       this.refreshHud();
-      await this.say('El computador de Pedro está bloqueado. Pide un PIN de 4 dígitos.');
+      await this.say(L('El computador de Pedro está bloqueado. Pide un PIN de 4 dígitos.', 'Pedro\'s computer is locked. It asks for a 4-digit PIN.'));
       const ok = await this.open(
         (done) =>
           new Keypad({
-            title: 'PC-PEDRO · Ingresa tu PIN',
+            title: L('PC-PEDRO · Ingresa tu PIN', 'PC-PEDRO · Enter your PIN'),
             check: (code) => {
               if (code === S.PIN) return true;
               this.penalty(15);
-              return 'PIN incorrecto';
+              return L('PIN incorrecto', 'Wrong PIN');
             },
             onDone: done,
           })
@@ -1163,26 +1194,26 @@ export class EscapeScene extends Container {
       if (!ok) return;
       f.pinOk = true;
       this.refreshHud();
-      await this.say('¡PIN correcto! Era 1403: el cumpleaños de Pedro. Un PIN con datos personales se adivina fácil.');
+      await this.say(L('¡PIN correcto! Era 1403: el cumpleaños de Pedro. Un PIN con datos personales se adivina fácil.', 'PIN accepted! It was 1403: Pedro\'s birthday. A PIN based on personal data is easy to guess.'));
     }
     if (!f.mfaOk) {
       if (!f.hasPhone) {
-        await this.say(['"Verificación en dos pasos: ingresa el código de SEK Authenticator."', 'Necesito el segundo factor: el teléfono de Pedro. ¿Dónde lo habrá dejado?']);
+        await this.say(L(['"Verificación en dos pasos: ingresa el código de SEK Authenticator."', 'Necesito el segundo factor: el teléfono de Pedro. ¿Dónde lo habrá dejado?'], ['"Two-step verification: enter the SEK Authenticator code."', 'I need the second factor: Pedro\'s phone. Where could he have left it?']));
         this.refreshHud();
         return;
       }
-      await this.say('El PC pide el código de 6 dígitos de SEK Authenticator. Tengo el teléfono de Pedro: el código cambia cada 30 segundos, ¡hay que ser rápido!');
+      await this.say(L('El PC pide el código de 6 dígitos de SEK Authenticator. Tengo el teléfono de Pedro: el código cambia cada 30 segundos, ¡hay que ser rápido!', 'The PC wants the 6-digit SEK Authenticator code. I have Pedro\'s phone: the code changes every 30 seconds, so be quick!'));
       const ok = await this.open(
         (done) =>
           new Keypad({
-            title: 'Verificación en dos pasos (MFA)',
+            title: L('Verificación en dos pasos (MFA)', 'Two-step verification (MFA)'),
             len: 6,
             phone: true,
             color: 0xd4d4d4,
             check: (code) => {
               if (code === totp()) return true;
               this.penalty(10);
-              return code === totp(Date.now() - 30000) ? '¡Código expirado!' : 'Código incorrecto';
+              return code === totp(Date.now() - 30000) ? L('¡Código expirado!', 'Code expired!') : L('Código incorrecto', 'Wrong code');
             },
             onDone: done,
           })
@@ -1191,11 +1222,11 @@ export class EscapeScene extends Container {
       f.mfaOk = true;
       this.setMonitor('pedro', 'unlocked');
       this.refreshHud();
-      await this.say(['¡Acceso concedido!', 'Sin el teléfono, aunque alguien adivinara el PIN, no habría podido entrar: eso es MFA.']);
+      await this.say(L(['¡Acceso concedido!', 'Sin el teléfono, aunque alguien adivinara el PIN, no habría podido entrar: eso es MFA.'], ['Access granted!', 'Without the phone, even someone who guessed the PIN couldn\'t get in: that\'s MFA.']));
     }
     if (!f.origin) return this.emailClient();
     if (!f.phishReport) return this.phishChecklist();
-    return this.say('Ya documenté el correo de phishing de "DHL".');
+    return this.say(L('Ya documenté el correo de phishing de "DHL".', 'I already documented the "DHL" phishing email.'));
   }
 
   async emailClient() {
@@ -1204,7 +1235,7 @@ export class EscapeScene extends Container {
     if (!chosen) return;
     if (chosen.id !== 'dhl') {
       this.penalty(30);
-      return this.say([`No fue ese. ${chosen.why}`, 'Busca el correo que se abrió justo antes de las 08:15. Los encabezados técnicos pueden ayudar.']);
+      return this.say(L([`No fue ese. ${chosen.why}`, 'Busca el correo que se abrió justo antes de las 08:15. Los encabezados técnicos pueden ayudar.'], [`Not that one. ${chosen.why}`, 'Look for the email opened just before 08:15. The technical headers can help.']));
     }
     await this.say(S.ORIGIN_EXPLAIN);
     this.complete('origin');
@@ -1215,8 +1246,8 @@ export class EscapeScene extends Container {
     const picked = await this.open(
       (done) =>
         new Checklist({
-          title: 'REPORTE DE PHISHING',
-          subtitle: 'Marca TODAS las señales de phishing del correo de "DHL" (y ninguna más).',
+          title: L('REPORTE DE PHISHING', 'PHISHING REPORT'),
+          subtitle: L('Marca TODAS las señales de phishing del correo de "DHL" (y ninguna más).', 'Mark ALL the phishing signs in the "DHL" email (and nothing else).'),
           items: S.PHISH_SIGNALS,
           onSubmit: done,
           onClose: () => done(null),
@@ -1227,14 +1258,14 @@ export class EscapeScene extends Container {
     const missing = good.filter((i) => !picked.includes(i));
     const extra = picked.filter((i) => !S.PHISH_SIGNALS[i].ok);
     if (!missing.length && !extra.length) {
-      await this.say(['¡Reporte perfecto! Dominio falso, urgencia, adjunto comprimido, saludo genérico y encabezados alterados.', 'Ahora hay que saber qué otros equipos están infectados: la consola del SIEM está en la sala de servidores.']);
+      await this.say(L(['¡Reporte perfecto! Dominio falso, urgencia, adjunto comprimido, saludo genérico y encabezados alterados.', 'Ahora hay que saber qué otros equipos están infectados: la consola del SIEM está en la sala de servidores.'], ['Perfect report! Fake domain, urgency, compressed attachment, generic greeting and altered headers.', 'Now to find which other machines are infected: the SIEM console is in the server room.']));
       this.complete('phishReport');
       return;
     }
     this.penalty(20);
     const msg = [];
-    if (missing.length) msg.push(`Te faltaron ${missing.length} señal(es).${!this.f.sawHeaders ? ' Pista: revisa los encabezados técnicos del correo.' : ''}`);
-    if (extra.length) msg.push('Marcaste algo que no es señal de phishing: la hora o el idioma no prueban nada.');
+    if (missing.length) msg.push(L(`Te faltaron ${missing.length} señal(es).`, `You missed ${missing.length} sign(s).`) + (!this.f.sawHeaders ? L(' Pista: revisa los encabezados técnicos del correo.', ' Hint: check the email\'s technical headers.') : ''));
+    if (extra.length) msg.push(L('Marcaste algo que no es señal de phishing: la hora o el idioma no prueban nada.', 'You marked something that isn\'t a phishing sign: the time or language proves nothing.'));
     return this.say(msg.join(' '));
   }
 
@@ -1242,54 +1273,54 @@ export class EscapeScene extends Container {
     const f = this.f;
     f.siemSeen = true;
     this.refreshHud();
-    if (f.hosts) return this.show(terminal('SIEM SEK · Alertas correlacionadas', S.SIEM.slice(2)));
-    await this.say(['La consola del SIEM muestra el tráfico de la red en tiempo real... está lleno de malware.', 'Puedo entrar a la red con la herramienta de rastreo para encontrar los equipos infectados. ¡Allá voy!']);
+    if (f.hosts) return this.show(terminal(L('SIEM SEK · Alertas correlacionadas', 'SIEM SEK · Correlated alerts'), S.SIEM.slice(2)));
+    await this.say(L(['La consola del SIEM muestra el tráfico de la red en tiempo real... está lleno de malware.', 'Puedo entrar a la red con la herramienta de rastreo para encontrar los equipos infectados. ¡Allá voy!'], ['The SIEM console shows network traffic in real time... it\'s crawling with malware.', 'I can enter the network with the tracing tool to find the infected machines. Here I go!']));
     this.held = [];
     const won = await this.open((done) => new NetDungeon({ onWin: () => done(true), onLose: () => done(false) }));
     if (!won) {
       this.penalty(30);
-      return this.say('El malware te expulsó de la red. Vuelve a intentarlo desde la consola del SIEM.');
+      return this.say(L('El malware te expulsó de la red. Vuelve a intentarlo desde la consola del SIEM.', 'The malware kicked you out of the network. Try again from the SIEM console.'));
     }
-    await this.show(terminal('SIEM SEK · Resultado del rastreo', S.SIEM.slice(2)));
-    await this.say(['Tres equipos infectados: PC-PEDRO, PC-CAMILA... y un host DESCONOCIDO en el ala de Gerencia.', 'Anoto su MAC: 3C:52:82:1F:9A:3F. Tengo que averiguar qué equipo es.']);
+    await this.show(terminal(L('SIEM SEK · Resultado del rastreo', 'SIEM SEK · Trace results'), S.SIEM.slice(2)));
+    await this.say(L(['Tres equipos infectados: PC-PEDRO, PC-CAMILA... y un host DESCONOCIDO en el ala de Gerencia.', 'Anoto su MAC: 3C:52:82:1F:9A:3F. Tengo que averiguar qué equipo es.'], ['Three infected machines: PC-PEDRO, PC-CAMILA... and an UNKNOWN host in the Management wing.', 'I note its MAC: 3C:52:82:1F:9A:3F. I need to figure out which machine it is.']));
     this.complete('hosts');
   }
 
   async act_switch() {
     const f = this.f;
-    if (f.contain) return this.say('Los equipos infectados ya están aislados de la red.');
+    if (f.contain) return this.say(L('Los equipos infectados ya están aislados de la red.', 'The infected machines are already isolated from the network.'));
     const ports = await this.open((done) => new PatchPanel({ ports: S.PORTS, onConfirm: done, onClose: () => done(null) }));
     if (!ports) return;
     const infected = S.INFECTED_PORTS;
     const missing = infected.filter((p) => !ports.includes(p));
     const healthy = ports.filter((p) => !infected.includes(p));
     if (!missing.length && !healthy.length) {
-      await this.say(['Desconectas los puertos 03 (PC-PEDRO), 05 (PC-CAMILA) y 06 (PC-GERENCIA).', '¡Contención lograda! Las alarmas se apagan: el ransomware ya no puede propagarse.']);
+      await this.say(L(['Desconectas los puertos 03 (PC-PEDRO), 05 (PC-CAMILA) y 06 (PC-GERENCIA).', '¡Contención lograda! Las alarmas se apagan: el ransomware ya no puede propagarse.'], ['You unplug ports 03 (PC-PEDRO), 05 (PC-CAMILA) and 06 (PC-GERENCIA).', 'Containment achieved! The alarms go quiet: the ransomware can no longer spread.']));
       this.complete('contain');
       this.setMonitor('siem', 'terminal');
       return;
     }
     this.penalty(30);
     const msgs = [];
-    if (healthy.includes(2)) msgs.push('Cortaste el Internet de TODA la empresa: la contención debe ser precisa.');
-    if (healthy.includes(1)) msgs.push('¡Desconectaste el servidor de respaldos! Lo necesitas para recuperar.');
-    else if (healthy.length) msgs.push(`Desconectaste equipos sanos (puerto ${healthy.map((p) => String(p).padStart(2, '0')).join(', ')}).`);
-    if (missing.length) msgs.push(`Aún ${missing.length === 1 ? 'queda un equipo infectado conectado' : 'quedan equipos infectados conectados'}.`);
-    if (missing.includes(6)) msgs.push('Compara las MAC del SIEM con las de cada puerto: el puerto 06 tiene la mancha de café.');
+    if (healthy.includes(2)) msgs.push(L('Cortaste el Internet de TODA la empresa: la contención debe ser precisa.', 'You cut the Internet for the WHOLE company: containment must be precise.'));
+    if (healthy.includes(1)) msgs.push(L('¡Desconectaste el servidor de respaldos! Lo necesitas para recuperar.', 'You unplugged the backup server! You need it to recover.'));
+    else if (healthy.length) msgs.push(L(`Desconectaste equipos sanos (puerto ${healthy.map((p) => String(p).padStart(2, '0')).join(', ')}).`, `You unplugged healthy machines (port ${healthy.map((p) => String(p).padStart(2, '0')).join(', ')}).`));
+    if (missing.length) msgs.push(L(`Aún ${missing.length === 1 ? 'queda un equipo infectado conectado' : 'quedan equipos infectados conectados'}.`, `${missing.length === 1 ? 'An infected machine is still connected' : 'Infected machines are still connected'}.`));
+    if (missing.includes(6)) msgs.push(L('Compara las MAC del SIEM con las de cada puerto: el puerto 06 tiene la mancha de café.', 'Compare the SIEM MACs with each port\'s: port 06 is under the coffee stain.'));
     await this.say(msgs.join(' '));
   }
 
   async act_backup() {
     const f = this.f;
-    if (f.restored) return this.say('Los sistemas ya fueron restaurados desde el respaldo verificado de las 07:00.');
-    if (!f.contain) return this.say('BACKUP-SRV. Si restauro ahora, el ransomware volverá a cifrarlo todo: primero hay que aislar los equipos infectados.');
-    if (!this.items.includes('envelope')) return this.say(['"BACKUP-SRV · Ingrese credenciales de administrador."', 'Necesito la cuenta de emergencia. Según el informe de TI, está en la caja fuerte de Gerencia.']);
-    await this.say('Usas la credencial de emergencia del sobre sellado. Acceso concedido.');
+    if (f.restored) return this.say(L('Los sistemas ya fueron restaurados desde el respaldo verificado de las 07:00.', 'Systems were already restored from the verified 07:00 backup.'));
+    if (!f.contain) return this.say(L('BACKUP-SRV. Si restauro ahora, el ransomware volverá a cifrarlo todo: primero hay que aislar los equipos infectados.', 'BACKUP-SRV. If I restore now, the ransomware will encrypt it all again: first I must isolate the infected machines.'));
+    if (!this.items.includes('envelope')) return this.say(L(['"BACKUP-SRV · Ingrese credenciales de administrador."', 'Necesito la cuenta de emergencia. Según el informe de TI, está en la caja fuerte de Gerencia.'], ['"BACKUP-SRV · Enter administrator credentials."', 'I need the emergency account. According to the IT report, it\'s in the Management safe.']));
+    await this.say(L('Usas la credencial de emergencia del sobre sellado. Acceso concedido.', 'You use the emergency credential from the sealed envelope. Access granted.'));
     for (;;) {
       const r = await this.open((done) => new BackupTerminal({ backups: S.BACKUPS, onRestore: (i, verified) => done({ i, verified }), onClose: () => done(null) }));
       if (!r) return;
       if (!r.verified) {
-        await this.say('¡Espera! Nunca restaures un respaldo sin verificar su integridad primero. Usa "Verificar".');
+        await this.say(L('¡Espera! Nunca restaures un respaldo sin verificar su integridad primero. Usa "Verificar".', 'Wait! Never restore a backup without verifying its integrity first. Use "Verify".'));
         continue;
       }
       if (r.i === S.GOOD_BACKUP) {
@@ -1297,23 +1328,23 @@ export class EscapeScene extends Container {
         this.removeItem('envelope');
         this.setMonitor('backup', 'on');
         this.refreshHud();
-        return this.say(['Restaurando backup_lunes_07-00... ¡Listo! Los archivos de toda la empresa vuelven a estar disponibles.', 'El de las 08:00 fue alterado por el ransomware: verificar el hash evitó reinfectar todo.', 'Último paso: informar al SOC por teléfono.']);
+        return this.say(L(['Restaurando backup_lunes_07-00... ¡Listo! Los archivos de toda la empresa vuelven a estar disponibles.', 'El de las 08:00 fue alterado por el ransomware: verificar el hash evitó reinfectar todo.', 'Último paso: informar al SOC por teléfono.'], ['Restoring the 07:00 backup... Done! Files across the whole company are available again.', 'The 08:00 one was tampered with by the ransomware: checking the hash avoided reinfecting everything.', 'Last step: report to the SOC by phone.']));
       }
       if (!S.BACKUPS[r.i].hash.startsWith('OK')) {
         this.penalty(30);
-        await this.say('¡La verificación mostró que ese respaldo está comprometido! Restaurarlo reinfectaría los equipos.');
+        await this.say(L('¡La verificación mostró que ese respaldo está comprometido! Restaurarlo reinfectaría los equipos.', 'Verification shows that backup is compromised! Restoring it would reinfect the machines.'));
         continue;
       }
       this.penalty(15);
-      await this.say('Ese respaldo está limpio, pero perderías más horas de trabajo. Elige el respaldo verificado MÁS reciente.');
+      await this.say(L('Ese respaldo está limpio, pero perderías más horas de trabajo. Elige el respaldo verificado MÁS reciente.', 'That backup is clean, but you\'d lose more hours of work. Pick the MOST recent verified backup.'));
     }
   }
 
   async act_phone() {
     const f = this.f;
     if (!f.restored) {
-      const i = await this.ask('Teléfono directo al SOC. "SOC, habla Carla. ¿Qué ocurre?"', ['Reportar el incidente en curso', 'Colgar'], { speaker: 'SOC' });
-      if (i === 0) return this.say('"Recibido. Sigue el protocolo: identifica el origen, aísla SOLO los equipos infectados y restaura desde un respaldo verificado. Llámame con el informe completo."', { speaker: 'SOC' });
+      const i = await this.ask(L('Teléfono directo al SOC. "SOC, habla Carla. ¿Qué ocurre?"', 'Direct line to the SOC. "SOC, Carla speaking. What\'s going on?"'), L(['Reportar el incidente en curso', 'Colgar'], ['Report the ongoing incident', 'Hang up']), { speaker: 'SOC' });
+      if (i === 0) return this.say(L('"Recibido. Sigue el protocolo: identifica el origen, aísla SOLO los equipos infectados y restaura desde un respaldo verificado. Llámame con el informe completo."', '"Copy that. Follow protocol: identify the source, isolate ONLY the infected machines and restore from a verified backup. Call me with the full report."'), { speaker: 'SOC' });
       return;
     }
     for (;;) {
@@ -1323,9 +1354,9 @@ export class EscapeScene extends Container {
       const wrong = values.map((v, i) => (v === S.REPORT_FIELDS[i].ok ? -1 : i)).filter((i) => i >= 0);
       if (!wrong.length) break;
       this.penalty(15 * wrong.length);
-      await this.say(`"Hay ${wrong.length} dato(s) que no cuadran con la evidencia: ${wrong.map((i) => S.REPORT_FIELDS[i].label).join(', ')}. Revísalo."`, { speaker: 'SOC' });
+      await this.say(L(`"Hay ${wrong.length} dato(s) que no cuadran con la evidencia: ${wrong.map((i) => S.REPORT_FIELDS[i].label).join(', ')}. Revísalo."`, `"${wrong.length} field(s) don't match the evidence: ${wrong.map((i) => S.REPORT_FIELDS[i].label).join(', ')}. Check again."`), { speaker: 'SOC' });
     }
-    await this.say(['"Excelente informe: completo, preciso y sin culpar a nadie."', '"Bloquearemos los dominios, alertaremos a todo el personal y revisaremos las cámaras. ¡Contuviste el ataque a tiempo!"'], { speaker: 'SOC' });
+    await this.say(L(['"Excelente informe: completo, preciso y sin culpar a nadie."', '"Bloquearemos los dominios, alertaremos a todo el personal y revisaremos las cámaras. ¡Contuviste el ataque a tiempo!"'], ['"Excellent report: complete, accurate and blame-free."', '"We\'ll block the domains, alert all staff and review the cameras. You contained the attack in time!"']), { speaker: 'SOC' });
     this.complete('recover');
     return this.finish(true);
   }
@@ -1339,7 +1370,7 @@ export class EscapeScene extends Container {
 
   async act_tv() {
     if (!this.f.deepfake) return this.deepfakeCall();
-    return this.say('La pantalla de videollamadas está apagada.');
+    return this.say(L('La pantalla de videollamadas está apagada.', 'The video-call screen is off.'));
   }
 
   async deepfakeCall() {
@@ -1351,7 +1382,7 @@ export class EscapeScene extends Container {
     await this.say(S.DEEPFAKE.intro, { speaker: 'Carlos Méndez (video)' });
     await this.say(S.DEEPFAKE.joaquin, { speaker: 'Joaquín' });
     for (;;) {
-      const i = await this.ask('Joaquín está a punto de transferir 48 millones. ¿Qué haces?', S.DEEPFAKE.choices);
+      const i = await this.ask(L('Joaquín está a punto de transferir 48 millones. ¿Qué haces?', 'Joaquín is about to transfer 48 million. What do you do?'), S.DEEPFAKE.choices);
       if (i === 1) break;
       if (i === 0) {
         this.penalty(45);
@@ -1374,29 +1405,29 @@ export class EscapeScene extends Container {
   }
 
   async act_books() {
-    await this.show(paper('Libro destacado del estante', S.BOOK, { h: 560 }));
-    return this.say('El libro favorito de Joaquín explica el cifrado César: desplazar 3 letras.');
+    await this.show(paper(L('Libro destacado del estante', 'Featured book on the shelf'), S.BOOK, { h: 560 }));
+    return this.say(L('El libro favorito de Joaquín explica el cifrado César: desplazar 3 letras.', 'Joaquín\'s favorite book explains the Caesar cipher: shift by 3 letters.'));
   }
 
   async act_cipherBoard() {
     this.f.sawCipher = true;
     await this.open((done) => new CipherBoard({ words: S.CIPHER_BOARD, onClose: done }));
-    return this.say('Si retrocedo 3 letras, la pizarra dice CUATRO · UNO · CINCO. ¡La combinación!');
+    return this.say(L('Si retrocedo 3 letras, la pizarra dice CUATRO · UNO · CINCO. ¡La combinación!', 'If I shift back 3 letters, the board reads FOUR · ONE · FIVE. The combination!'));
   }
 
   async act_safe() {
     const f = this.f;
-    if (f.hasEnvelope) return this.say('La caja fuerte está vacía.');
+    if (f.hasEnvelope) return this.say(L('La caja fuerte está vacía.', 'The safe is empty.'));
     const ok = await this.open(
       (done) =>
         new Keypad({
-          title: 'Caja fuerte · combinación de 3 dígitos',
+          title: L('Caja fuerte · combinación de 3 dígitos', 'Safe · 3-digit combination'),
           len: 3,
           color: C.yellow,
           check: (code) => {
             if (code === S.SAFE_CODE) return true;
             this.penalty(10);
-            return 'Combinación incorrecta';
+            return L('Combinación incorrecta', 'Wrong combination');
           },
           onDone: done,
         })
@@ -1406,22 +1437,25 @@ export class EscapeScene extends Container {
     sfx.door();
     await this.show(envelope());
     await this.addItem('envelope');
-    return this.say('Un sobre sellado con la cuenta de emergencia del servidor de respaldos. Solo se usa en crisis como esta.');
+    return this.say(L('Un sobre sellado con la cuenta de emergencia del servidor de respaldos. Solo se usa en crisis como esta.', 'A sealed envelope with the backup server\'s emergency account. Only for crises like this one.'));
   }
 
   async act_laptop() {
-    if (this.f.contain) return this.say('La laptop está desconectada de la red: el cifrado se detuvo.');
+    if (this.f.contain) return this.say(L('La laptop está desconectada de la red: el cifrado se detuvo.', 'The laptop is off the network: the encryption has stopped.'));
     this.f.macGerencia = true;
     await this.show(laptopSticker());
     this.refreshHud();
-    return this.say('¡La laptop de Gerencia se está cifrando! Su MAC coincide con el host desconocido del SIEM: PC-GERENCIA está en el puerto 06.');
+    return this.say(L('¡La laptop de Gerencia se está cifrando! Su MAC coincide con el host desconocido del SIEM: PC-GERENCIA está en el puerto 06.', 'The Management laptop is being encrypted! Its MAC matches the SIEM\'s unknown host: PC-GERENCIA is on port 06.'));
   }
 
   async finish(win) {
     if (this.mode === 'end') return;
     this.mode = 'end';
     clearGame();
-    if (win) await this.blackText(S.EPILOGUE);
+    if (win) {
+      await this.cinematic(VictoryCutscene);
+      await this.blackText(S.EPILOGUE);
+    }
     else await wait(400);
     this.mgr.goto(EscapeResult, { win, timeLeft: Math.max(0, this.timeLeft), errors: this.errors, flags: this.f });
   }
@@ -1467,9 +1501,9 @@ export class EscapeScene extends Container {
     c.addChild(blocker(0.6));
     const win = rpgWindow(420, 310);
     win.position.set(W / 2 - 210, 200);
-    c.addChild(win, ptxt('PAUSA', { size: 40, color: SEK.green, anchor: [0.5, 0], x: W / 2, y: 214, spacing: 4 }));
-    c.addChild(ptxt('Tu progreso se guarda automáticamente', { size: 20, color: SEK.dim, anchor: [0.5, 0], x: W / 2, y: 470 }));
-    const opts = ['Continuar', 'Opciones', 'Reiniciar misión', 'Guardar y salir al título'];
+    c.addChild(win, ptxt(L('PAUSA', 'PAUSED'), { size: 40, color: SEK.green, anchor: [0.5, 0], x: W / 2, y: 214, spacing: 4 }));
+    c.addChild(ptxt(L('Tu progreso se guarda automáticamente', 'Your progress is saved automatically'), { size: 20, color: SEK.dim, anchor: [0.5, 0], x: W / 2, y: 470 }));
+    const opts = L(['Continuar', 'Opciones', 'Reiniciar misión', 'Guardar y salir al título'], ['Continue', 'Options', 'Restart mission', 'Save and quit to title']);
     c.list = new MenuList(opts, {
       width: 360,
       onPick: (i) => {
@@ -1507,26 +1541,18 @@ export class EscapeScene extends Container {
   }
 
   buildTouch() {
-    const pad = new Container();
-    const mk = (label, x, y, down, up = () => {}) => {
-      const b = new Container();
-      b.addChild(new Graphics().circle(0, 0, 38).fill({ color: WIN_BG, alpha: 0.6 }).stroke({ width: 3, color: 0xffffff, alpha: 0.7 }));
-      b.addChild(ptxt(label, { size: 34, anchor: 0.5 }));
-      b.position.set(x, y);
-      b.eventMode = 'static';
-      b.on('pointerdown', down).on('pointerup', up).on('pointerupoutside', up);
-      pad.addChild(b);
-    };
-    const hold = (d) => () => !this.held.includes(d) && this.held.push(d);
-    const rel = (d) => () => (this.held = this.held.filter((h) => h !== d));
-    mk('▲', 110, 470, hold('up'), rel('up'));
-    mk('▼', 110, 610, hold('down'), rel('down'));
-    mk('◄', 40, 540, hold('left'), rel('left'));
-    mk('►', 180, 540, hold('right'), rel('right'));
-    mk('E', 1190, 620, () => this.mode === 'explore' && !this.stack.length && this.interact());
-    mk('II', 1190, 520, () => this.mode === 'explore' && this.openPause());
-    mk('I', 1190, 420, () => this.openMenu());
-    mk('?', 1190, 320, () => this.mode === 'explore' && this.showHint());
+    // joystick flotante de 8 direcciones + botones grandes
+    const free = () => this.mode === 'explore' && !this.stack.length;
+    const pad = new TouchPad({
+      onDirs: (dirs) => (this.held = dirs),
+      buttons: [
+        { label: 'A', x: 1170, y: 610, r: 48, primary: true, down: () => free() && this.interact() },
+        { label: 'B', x: 1060, y: 655, r: 36, down: () => (this.shiftHeld = true), up: () => (this.shiftHeld = false) },
+        { label: 'I', x: 1200, y: 490, r: 30, down: () => free() && this.openMenu() },
+        { label: '?', x: 1200, y: 410, r: 30, down: () => free() && this.showHint() },
+        { label: 'II', x: 1200, y: 330, r: 30, down: () => free() && this.openPause() },
+      ],
+    });
     this.hud.addChild(pad);
   }
 
@@ -1536,7 +1562,7 @@ export class EscapeScene extends Container {
     this.time += dt;
     for (const o of this.stack) o.update?.(dt);
     this.animate(dt);
-    if (this.mode === 'intro' || this.mode === 'pause' || this.mode === 'end' || this.optionsFromPause) return;
+    if (this.mode === 'intro' || this.mode === 'pause' || this.mode === 'end' || this.optionsFromPause || this.cinema) return;
 
     // Cuenta regresiva (sigue corriendo durante diálogos y puzles: ¡es contrarreloj!)
     const before = Math.ceil(this.timeLeft);
@@ -1662,7 +1688,7 @@ export class EscapeScene extends Container {
     if (exit?.req !== 'act1' || (this.f.intruder && this.f.usb)) return false;
     this.held = [];
     this.face(face, 1);
-    this.say(this.f.intruder ? 'Luis: "¡Espera! Antes revisa bien la sala de espera: vi a alguien dejar algo junto al sofá."' : 'Luis: "¡Espera! Antes ayúdame con ese visitante, por favor."');
+    this.say(this.f.intruder ? L('Luis: "¡Espera! Antes revisa bien la sala de espera: vi a alguien dejar algo junto al sofá."', 'Luis: "Wait! First check the waiting room: I saw someone leave something by the sofa."') : L('Luis: "¡Espera! Antes ayúdame con ese visitante, por favor."', 'Luis: "Wait! First help me with that visitor, please."'));
     return true;
   }
 
