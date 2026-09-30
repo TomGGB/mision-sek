@@ -1,4 +1,5 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
+import { charFrames } from './chars.js';
 import { W, H, C, SEK, PIXEL } from '../theme.js';
 import { txt } from '../ui.js';
 import { sfx } from '../sfx.js';
@@ -96,6 +97,34 @@ export class MenuList extends Container {
  * Caja de diálogo con efecto de escritura. Puede terminar en una elección.
  * pages: string[]; choices?: string[] → onDone(índiceElegido | undefined)
  */
+// ─────────── Retratos de los personajes en los diálogos ───────────
+const PORTRAIT_IDS = [
+  [/^luis/i, 'luis'],
+  [/^marco/i, 'marco'],
+  [/^camila/i, 'camila'],
+  [/^joaqu/i, 'joaquin'],
+  [/^pablo/i, 'pablo'],
+  [/^(directora |director )?paz/i, 'paz'],
+];
+const portraitCache = new Map();
+
+/** Recorta la cabeza del sprite del personaje (mirando al frente) para usarla como retrato. */
+function portraitTex(id) {
+  if (!portraitCache.has(id)) {
+    const base = charFrames(id).down[1];
+    portraitCache.set(id, new Texture({ source: base.source, frame: new Rectangle(6, 0, 36, 34) }));
+  }
+  return portraitCache.get(id);
+}
+
+/** ¿Quién habla? Por el nombre del hablante o por un prefijo "Luis: ..." en la página. Los pensamientos "(...)" son de la agente. */
+function portraitFor(speaker, page) {
+  const who = speaker ?? (/^([A-ZÁÉÍÓÚÑa-záéíóúñ ]{3,20}):\s*"/.exec(page ?? '')?.[1] ?? '');
+  for (const [re, id] of PORTRAIT_IDS) if (re.test(who.trim())) return id;
+  if (!speaker && /^\(/.test(page ?? '')) return 'agent';
+  return null;
+}
+
 export class DialogBox extends Container {
   constructor(pages, { speaker, choices, onDone }) {
     super();
@@ -107,12 +136,28 @@ export class DialogBox extends Container {
     hit.on('pointertap', () => this.advance());
     this.addChild(hit);
     this.box = rpgWindow(1160, 170);
-    // la ventana se abre desde el centro (animación típica de RPG Maker)
+    // la ventana se abre desde el centro y sube un poco (animación típica de RPG Maker)
     this.box.pivot.y = 85;
-    this.box.position.set(60, 615);
+    this.box.position.set(60, 635);
     this.box.scale.y = 0.05;
-    tween(this.box.scale, { y: 1 }, { dur: 160, fn: ease.outCubic, owner: this.box });
+    this.box.alpha = 0.4;
+    tween(this.box.scale, { y: 1 }, { dur: 170, fn: ease.outCubic, owner: this.box });
+    tween(this.box, { y: 615, alpha: 1 }, { dur: 200, fn: ease.outCubic });
     this.addChild(this.box);
+    // retrato del hablante dentro de la caja
+    this.face = new Container();
+    this.face.position.set(84, 548);
+    this.faceBg = new Graphics().roundRect(0, 0, 128, 124, 8).fill(0x0d0d0d).stroke({ width: 2, color: SEK.green, alpha: 0.7 });
+    this.faceBg.rect(4, 98, 120, 22).fill({ color: SEK.green, alpha: 0.08 });
+    this.faceSprite = new Sprite();
+    this.faceSprite.scale.set(3.4);
+    this.faceSprite.anchor.set(0.5, 1);
+    this.faceSprite.position.set(64, 120);
+    const faceMask = new Graphics().roundRect(2, 2, 124, 120, 7).fill(0xffffff);
+    this.faceSprite.mask = faceMask;
+    this.face.addChild(this.faceBg, faceMask, this.faceSprite);
+    this.face.visible = false;
+    this.addChild(this.face);
     this.speaker = speaker;
     if (speaker) {
       const name = ptxt(speaker.toUpperCase(), { size: 26, color: SEK.green, spacing: 2 });
@@ -122,6 +167,7 @@ export class DialogBox extends Container {
       this.addChild(nb, name);
     }
     this.text = ptxt('', { size: 32, x: 90, y: 552, wrap: 1100, lineHeight: 38 });
+    this.talkT = 0;
     this.arrow = ptxt('▼', { size: 24, color: SEK.green, anchor: 0.5, x: W / 2, y: 682 });
     this.addChild(this.text, this.arrow);
     this.show();
@@ -131,6 +177,21 @@ export class DialogBox extends Container {
     this.full = this.pages[this.i];
     this.shown = 0;
     this.text.text = '';
+    // retrato según quién habla en esta página
+    const id = portraitFor(this.speaker, this.full);
+    const had = this.face.visible;
+    this.face.visible = !!id;
+    if (id) {
+      this.faceSprite.texture = portraitTex(id);
+      if (!had || this.faceId !== id) {
+        this.face.alpha = 0;
+        this.face.x = 60;
+        tween(this.face, { alpha: 1, x: 84 }, { dur: 220, fn: ease.outCubic });
+      }
+    }
+    this.faceId = id;
+    this.text.x = id ? 234 : 90;
+    this.text.style.wordWrapWidth = id ? 960 : 1100;
   }
 
   advance() {
@@ -175,6 +236,14 @@ export class DialogBox extends Container {
 
   update(dt) {
     this.arrow.alpha = this.list ? 0 : 0.5 + Math.sin(performance.now() / 180) * 0.5;
+    this.arrow.y = 682 + Math.round(Math.sin(performance.now() / 180) * 2);
+    if (this.face.visible) {
+      const talking = this.shown < this.full.length;
+      this.talkT += dt;
+      const bob = talking ? Math.abs(Math.sin(this.talkT * 14)) * 3 : Math.sin(this.talkT * 2) * 1;
+      this.faceSprite.y = 120 - Math.round(bob);
+      this.faceSprite.scale.y = 3.4 * (talking ? 1 + Math.abs(Math.sin(this.talkT * 14)) * 0.025 : 1);
+    }
     if (this.shown < this.full.length) {
       const before = Math.floor(this.shown);
       this.shown = Math.min(this.full.length, this.shown + dt * 55 * TEXT_SPEEDS[settings.textSpeed]);
