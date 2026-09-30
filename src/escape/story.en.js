@@ -36,20 +36,23 @@ export const ACTS = [
 
 /** Hint shown depending on progress. */
 export function hint(f) {
-  if (!f.intruder) return f.askedId ? 'Check the visitor system at reception.' : 'Talk to the guard and the visitor.';
-  if (!f.usb) return f.usbTaken ? 'What should you do with a USB you found?' : 'Something is shining in the waiting area...';
+  if (!f.metLuis) return 'Introduce yourself to the guard at the front desk.';
+  if (!f.intruder) return f.askedId ? 'Check the visitor system at reception.' : 'Talk to the technician who wants to go up.';
+  if (!f.usb) return f.usbTaken ? 'Give Luis what you found.' : 'Something is shining between the waiting-area sofas...';
   if (!f.act2) return 'Go up to the office: the door is at the back of reception.';
-  if (!f.pinOk) return f.sawRansom || f.triedPin ? "Find the PIN for Pedro's computer." : 'Check the computers.';
+  if (!f.metCamila) return 'Your coworker looks scared. Talk to her.';
+  if (!f.sawRansom) return "Check your coworker's computer.";
+  if (!f.pinOk) return "Find the PIN for Pedro's computer.";
   if (!f.mfaOk) return f.hasPhone ? 'Enter the MFA code before it expires.' : "The PC wants a second factor. Where is Pedro's phone?";
   if (!f.origin) return "Check Pedro's emails (and their headers).";
-  if (!f.phishReport) return 'Mark ALL the phishing signs in the email.';
+  if (!f.phishReport) return "Document ALL the phishing signs from Pedro's PC.";
   if (!f.doorOpen) return f.hasCard ? 'Open the server room.' : 'You need an access card for the server room.';
   if (!f.hosts) return 'Check the SIEM console in the server room.';
-  if (!f.deepfake) return 'The SIEM found an unknown machine... in Management?';
+  if (!f.deepfake) return f.visitedGerencia ? "Something is off with the manager's video call..." : 'The unknown machine is in the Management wing.';
+  if (!f.contain) return f.macGerencia ? 'Unplug ONLY the 3 infected machines from the switch (compare the MACs).' : "Check the manager's laptop.";
   if (!f.hasEnvelope) return 'Open the Management safe: the combination is encrypted.';
-  if (!f.contain) return f.macGerencia ? 'Unplug the 3 infected machines from the switch (compare MACs).' : 'Find the MAC address of the Management laptop.';
   if (!f.restored) return 'Verify the integrity of the backups before restoring.';
-  return 'Call the SOC and report with accurate data.';
+  return 'Report to the SOC by phone with precise details.';
 }
 
 // ─────────────── Intro ───────────────
@@ -67,9 +70,11 @@ export const ACT2_INTRO = [
 
 // ─────────────── Act I: Reception ───────────────
 export function luisLine(f) {
-  if (!f.intruder) return ["Good morning. I'm Luis, from security. Glad you're here.", "That printer tech has been pushing to go up to the office for a while. Says he forgot his badge...", "I can't leave the desk. Can you check whether he's really expected? The visitor system is on the desk computer."];
-  if (!f.usb) return ['Thanks for handling the tech. Take a good look at the waiting area: this morning I saw someone crouch by the sofa.'];
-  return ['All clear down here. Head up to the office, they need you!'];
+  if (!f.metLuis) return ["Good morning. I'm Luis, from security. Glad you made it.", "That printer technician has been pushing to get up to the office for a while. Says he forgot his card... Can you help me check whether he's actually expected? The visitor system is on the front-desk computer.", 'And one more thing: this morning I saw someone crouch down between the waiting-area sofas. Please take a look.'];
+  if (!f.intruder && !f.usbTaken) return ['Did you check the technician? And don\'t forget the waiting area, between the sofas.'];
+  if (!f.intruder) return ['We still need to check the technician: the visitor system is on the front-desk computer.'];
+  if (!f.usb) return ['Thanks for handling the technician. Did you find anything in the waiting area?'];
+  return ['All good down here. Head up to the office, they need you!'];
 }
 
 export const MARCO_ASK = [
@@ -99,7 +104,7 @@ export const LOGBOOK = [
   'VISITOR LOG',
   '',
   '08:02  ImpriTec SpA ... NO',
-  '08:31  "Marco" — PrintFix — no signature',
+  '08:31  PrintFix technician — no signature',
   '08:33  Asked for the guest Wi-Fi',
   '08:35  Asked about "the IT office"',
   '',
@@ -110,15 +115,17 @@ export const USB_CHOICES = ['Plug it into the reception PC to see whose it is', 
 
 // ─────────────── Act II: Office ───────────────
 export function camilaLine(f) {
-  if (!f.sawRansom) return ['Help! I was reading the minutes and my screen turned red with a skull...', 'Check my computer, there is a message on it.'];
+  if (!f.metCamila) return ["Help! I'm Camila, from finance. I was going over the minutes and my screen turned red with a skull...", 'Check my computer, there\'s a message on it.'];
+  if (!f.sawRansom) return ["Please check my computer. I don't know what to do."];
   if (!f.pinOk) return ['Pedro texted me: "Use my PC to investigate, I left my phone on the filing cabinet." Then he ran off to a meeting.', 'His PC has a PIN... he always says he uses "a date he never forgets".'];
   if (!f.mfaOk) return ['His computer also asks for a code from his phone. The filing cabinets are next to the whiteboard.'];
   if (!f.phishReport) return ['Did you find the email? I get fake "package on hold" notices too...'];
-  if (!f.doorOpen) return ['We need to get into the server room. The IT card... I saw it between some boxes on the big table.'];
-  if (!f.contain) return ['The network cables from every PC go to the switch in the server room.', 'Oh, and Joaquín from Management said his laptop was acting "super weird".'];
-  if (!f.restored) return ['IT always says: "Before restoring, make sure the backup has not been tampered with."'];
+  if (!f.doorOpen) return ['We need to get into the server room. The IT card... I saw it among some boxes on the big table.'];
+  if (!f.hosts) return ['The SIEM console is in the server room. It shows everything happening on the network.'];
+  if (!f.contain) return ["All the PCs' network cables run to the switch in the server room.", 'Oh, and Mr. Joaquín from Management said his laptop was acting "super weird".'];
+  if (!f.restored) return ['IT always says: "Before restoring, make sure the backup hasn\'t been tampered with."'];
   if (!f.recover) return ['My PC is back! Did you call the SOC yet? The phone is in the server room.'];
-  return ["Thanks! Next time I see a weird attachment, I'll report it right away."];
+  return ['Thanks! Next time I see a weird attachment, I\'ll report it right away.'];
 }
 
 export const EMAILS = [
@@ -239,9 +246,9 @@ export function pabloLine(f, met) {
 // ─────────────── Act III: Management ───────────────
 export function joaquinLine(f) {
   if (!f.deepfake) return null;
-  if (!f.hasEnvelope) return ['You saved me from wiring 48 million to scammers!', "The backup server's emergency password is in the safe.", 'I can never remember the combination... so I left it encrypted on the whiteboard. The method is in my favorite book on the shelf.', 'Oh, and my laptop is acting really weird. Please take a look.'];
-  if (!f.contain) return ['My laptop is PC-GERENCIA. There is a label with its MAC underneath.'];
-  return ['I will never approve a transfer again without checking through another channel. Thank you!'];
+  if (!f.contain) return ['You saved me from wiring 48 million to scammers!', "And my laptop has been acting super weird since this morning. Please take a look: it's on the table, and there's a MAC label on the bottom."];
+  if (!f.hasEnvelope) return ["To restore the backups you'll need the emergency account: it's in the safe.", 'I never remember the combination... I left it encrypted on the whiteboard. The method is in my favorite book on the shelf.'];
+  return ['Never again will I approve a transfer without verifying through another channel. Thank you!'];
 }
 
 export const DEEPFAKE = {
@@ -387,16 +394,69 @@ export const FLAVOR = {
 // ─────────────── Quests (Zelda style: discovered as you progress) ───────────────
 // Titles and descriptions don't give away the solution.
 export const QUESTS = {
-  visitor: { main: true, title: 'A pushy visitor', desc: "Someone is in a big hurry to get up to the office.", done: (f) => f.intruder },
-  usb: { main: true, title: 'Something shiny in the lobby', desc: 'Luis saw someone crouch by the sofa this morning.', done: (f) => f.usb },
-  origin: { main: true, title: 'Patient zero', desc: 'Ransomware woke up in the office. Where did it all begin?', done: (f) => f.origin },
-  anzuelo: { main: true, title: 'Anatomy of a hook', desc: 'To stop it happening again, you must understand the trick.', done: (f) => f.phishReport },
-  rastros: { main: true, title: 'Tracks on the network', desc: 'How far did the infection spread?', done: (f) => f.hosts },
-  llamada: { main: true, title: 'An urgent call', desc: 'Management is about to make a big decision.', done: (f) => f.deepfake },
-  caja: { main: true, title: "Joaquín's safe", desc: 'Some keys are kept for emergencies.', done: (f) => f.hasEnvelope },
-  contagio: { main: true, title: 'Stop the spread', desc: 'Every minute, more machines fall.', done: (f) => f.contain },
-  tiempo: { main: true, title: 'Turn back time', desc: "SEK's files need to come back... healthy.", done: (f) => f.restored },
-  informe: { main: true, title: 'The final report', desc: 'Someone needs to know what happened today.', done: (f) => f.recover },
+  recepcion: {
+    main: true, title: 'First day at reception', desc: 'Luis needs your help with two things before you go up.', unlock: (f) => f.metLuis,
+    steps: [
+      { label: 'Check the technician who wants to go up', done: (f) => f.intruder },
+      { label: 'Check the waiting area', done: (f) => f.usbTaken || f.usb },
+      { label: 'Give Luis what you found', show: (f) => f.usbTaken || f.usb, done: (f) => f.usb },
+    ],
+  },
+  subir: {
+    main: true, title: 'They need you upstairs', desc: 'Luis cleared the way. The door is at the back of reception.', unlock: () => true,
+    steps: [{ label: 'Go up to the office', done: (f) => f.act2 }],
+  },
+  origin: {
+    main: true, title: 'Patient zero', desc: 'Ransomware woke up in the office. Where did it all start?', unlock: (f) => f.act2,
+    steps: [
+      { label: 'Talk to your scared coworker', done: (f) => f.metCamila },
+      { label: 'Check her computer', show: (f) => f.metCamila, done: (f) => f.sawRansom },
+      { label: "Find the PIN for Pedro's PC", show: (f) => f.sawRansom, done: (f) => f.pinOk },
+      { label: 'Get past two-step verification', show: (f) => f.pinOk, done: (f) => f.mfaOk },
+      { label: 'Find the email that started it all', show: (f) => f.mfaOk, done: (f) => f.origin },
+    ],
+  },
+  anzuelo: {
+    main: true, title: 'Anatomy of the bait', desc: 'To keep it from happening again, you need to understand the trick.', unlock: (f) => f.origin,
+    steps: [{ label: 'Document every phishing sign', done: (f) => f.phishReport }],
+  },
+  rastros: {
+    main: true, title: 'Traces on the network', desc: 'How far did the infection spread?', unlock: (f) => f.phishReport,
+    steps: [
+      { label: 'Get an access card', done: (f) => f.hasCard },
+      { label: 'Enter the server room', done: (f) => f.doorOpen },
+      { label: 'Trace the infection from the SIEM', show: (f) => f.doorOpen, done: (f) => f.hosts },
+    ],
+  },
+  llamada: {
+    main: true, title: 'An urgent call', desc: 'The unknown machine is in the Management wing.', unlock: (f) => f.hosts,
+    steps: [
+      { label: 'Go to Management', done: (f) => f.visitedGerencia },
+      { label: "Deal with what's happening there", show: (f) => f.visitedGerencia, done: (f) => f.deepfake },
+    ],
+  },
+  contagio: {
+    main: true, title: 'Stop the spread', desc: 'Every minute, more machines go down.', unlock: (f) => f.deepfake,
+    steps: [
+      { label: "Check Joaquín's laptop", done: (f) => f.macGerencia },
+      { label: 'Isolate ONLY the infected machines', show: (f) => f.macGerencia, done: (f) => f.contain },
+    ],
+  },
+  caja: {
+    main: true, title: "Joaquín's safe", desc: 'Some keys are kept for emergencies.', unlock: (f) => f.contain,
+    steps: [
+      { label: 'Crack the combination', done: (f) => f.sawCipher || f.hasEnvelope },
+      { label: 'Open the safe', done: (f) => f.hasEnvelope },
+    ],
+  },
+  tiempo: {
+    main: true, title: 'Turning back time', desc: "SEK's files need to come back... clean.", unlock: (f) => f.hasEnvelope,
+    steps: [{ label: 'Restore a verified backup', done: (f) => f.restored }],
+  },
+  informe: {
+    main: true, title: 'The final report', desc: 'Someone has to know what happened today.', unlock: (f) => f.restored,
+    steps: [{ label: 'Report to the SOC by phone', done: (f) => f.recover }],
+  },
   vishing: { title: 'A persistent phone', desc: "The reception phone won't stop ringing." },
   shred: { title: 'Trash with secrets', desc: 'What you throw away talks too.' },
   note: { title: 'Under the keyboard', desc: 'Andrés left more than an empty desk.' },

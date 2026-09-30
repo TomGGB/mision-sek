@@ -206,7 +206,18 @@ export class InventoryMenu extends Container {
     }
     b.addChild(ptxt(q.main ? L('MISIÓN PRINCIPAL', 'MAIN MISSION') : L('MISIÓN SECUNDARIA', 'SIDE MISSION'), { size: 22, color: SEK.green, x: 720, y: 156, spacing: 3 }));
     b.addChild(txt(q.title, { font: PIXEL, size: 42, color: SEK.text, x: 720, y: 186, wrap: 490, lineHeight: 40 }));
-    b.addChild(ptxt(q.desc, { size: 30, color: 0xd4d4d4, x: 720, y: 290, wrap: 480, lineHeight: 32 }));
+    const desc = ptxt(q.desc, { size: 30, color: 0xd4d4d4, x: 720, y: 290, wrap: 480, lineHeight: 32 });
+    b.addChild(desc);
+    // sub-tareas de la misión principal, marcadas a medida que se cumplen
+    let sy = 290 + desc.height + 18;
+    for (const st of q.stepList ?? []) {
+      if (sy > 530) break;
+      const box = new Graphics().rect(722, sy + 7, 14, 14).stroke({ width: 2, color: st.done ? SEK.lime : 0x8a8a8a });
+      if (st.done) box.moveTo(725, sy + 14).lineTo(729, sy + 18).lineTo(735, sy + 9).stroke({ width: 2, color: SEK.lime });
+      const t = ptxt(st.label, { size: 26, color: st.done ? 0x6f8f7a : SEK.text, x: 746, y: sy, wrap: 450 });
+      b.addChild(box, t);
+      sy += t.height + 4;
+    }
     const st = { active: [L('EN CURSO', 'IN PROGRESS'), SEK.green], done: [L('COMPLETADA', 'COMPLETED'), SEK.lime], failed: [L('RESUELTA CON ERRORES', 'SOLVED WITH ERRORS'), 0xf87171] }[q.status];
     b.addChild(new Graphics().rect(720, 560, 280, 36).fill({ color: st[1], alpha: 0.15 }).rect(720, 560, 4, 36).fill(st[1]));
     b.addChild(ptxt(st[0], { size: 26, color: st[1], x: 736, y: 564, spacing: 2 }));
