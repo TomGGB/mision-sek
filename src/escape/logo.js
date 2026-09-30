@@ -20,13 +20,13 @@ export function logoCells(cell = 1) {
 }
 
 /** Isotipo pixel art (1 px = `cell` unidades) con sombreado y brillo. */
-export function logoTex(px = 1, cell = 1, color = '#00e77c') {
+export function logoTex(px = 1, cell = 1, color = '#00e77c', edge = '#64ff7c') {
   const w = Math.ceil(34 / cell);
   const h = Math.ceil(26 / cell);
-  return makeTex(`sekLogo${px}:${cell}:${color}`, w * px, h * px, (P) => {
+  return makeTex(`sekLogo${px}:${cell}:${color}:${edge}`, w * px, h * px, (P) => {
     for (const [x, y] of logoCells(cell)) {
       const top = !inLogo((x + 0.5) * cell, (y - 0.5) * cell);
-      P(top ? '#64ff7c' : color, x * px, y * px, px, px);
+      P(top ? edge : color, x * px, y * px, px, px);
     }
   });
 }

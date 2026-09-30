@@ -33,13 +33,13 @@ Cada error resta tiempo. Al final recibes un rango de S a C, un resumen de 10 le
 
 **Personajes:** la agente (tú), Luis (guardia), Marco (falso técnico), Camila (compañera), Joaquín (gerente), el deepfake de Carlos Méndez y la Directora Paz (epílogo).
 
-**Controles:** WASD o flechas para moverte libremente (sin casillas), también en diagonal (Shift para correr) · E o Espacio para interactuar · Tab/I mochila y misiones · H pista · Esc pausa.
+**Controles:** WASD o flechas para moverte libremente (sin casillas, con colisiones al estilo RPG Maker), también en diagonal. Al ponerte frente a algo interactuable aparece "!" con su nombre (Shift para correr) · E o Espacio para interactuar · Tab/I mochila y misiones · H pista · Esc pausa.
 - **Control (gamepad):** stick o cruceta para moverte, A interactuar, B volver, X escanear, Y pista, LB/RB correr o esquivar, Select mochila y Start pausa.
 - **Celular y tablet:** joystick flotante de 8 direcciones y botones grandes; aviso para girar el teléfono y pantalla completa horizontal en Android.
 
 **Idiomas:** español e inglés (botón ES/EN de la portada u Opciones). Los textos viven junto al código con `L('español', 'English')` (`src/i18n.js`) y el guion en `story.es.js` / `story.en.js`.
 
-**Escenas animadas:** la llegada al edificio SEK, el brote del ransomware en la oficina y la red restaurada al final (`cutscenes.js`); se saltan con Espacio o un toque.
+**Escenas animadas:** la llegada al edificio SEK, el brote del ransomware en la oficina, la red restaurada al ganar y la red secuestrada si se acaba el tiempo (`cutscenes.js`); se saltan con Espacio o un toque.
 
 **Guardado automático:** la partida se guarda al cambiar de sala, completar misiones, conseguir objetos, cada 20 segundos y al cerrar o recargar la página. La portada muestra **Continuar** si hay una partida guardada.
 

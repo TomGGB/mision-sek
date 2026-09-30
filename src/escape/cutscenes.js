@@ -6,7 +6,7 @@ import { L } from '../i18n.js';
 import { ptxt } from './ui.js';
 import { charFrames } from './chars.js';
 import { makeTex, rng } from './pixel.js';
-import { lockupTex } from './logo.js';
+import { lockupTex, logoTex } from './logo.js';
 import { monitorFrames, propTex, rackLedFrames, tileTex, cloudTex } from './art.js';
 
 // ════════════════════════════════════════════════════════════════════
@@ -525,6 +525,103 @@ export class VictoryCutscene extends Cutscene {
     if (t > 4.4 && t < 5.4) {
       const x = W / 2 - 200 + (t - 4.4) * 400;
       s.moveTo(x, 150).lineTo(x + 26, 150).lineTo(x + 6, 250).lineTo(x - 20, 250).closePath().fill({ color: 0xffffff, alpha: 0.35 });
+    }
+  }
+}
+
+// ─────────────── 4 · Tiempo agotado (derrota) ───────────────
+
+export class DefeatCutscene extends Cutscene {
+  constructor(onDone) {
+    super(onDone, 10.2);
+    const w = this.world;
+    // Fase A: la oficina entera cifrada; parpadean las luces y se corta la energía
+    this.office = new Container();
+    const floor = new TilingSprite({ texture: tileTex('floor'), width: 640, height: 250 });
+    floor.y = 110;
+    const wall = new Graphics().rect(0, 30, 640, 80).fill(0x0c0c0c).rect(0, 106, 640, 4).fill(0xff2d55);
+    this.office.addChild(floor, wall);
+    this.monitors = [];
+    for (let k = 0; k < 5; k++) {
+      for (const row of [0, 1]) {
+        const x = 24 + k * 122;
+        const y = 150 + row * 96;
+        const desk = new Sprite(propTex('desk'));
+        desk.position.set(x, y);
+        const mon = new Sprite(monitorFrames('ransom')[0]);
+        mon.position.set(x + 24, y - 30);
+        const chair = new Sprite(propTex('chair'));
+        chair.position.set(x + 24, y + 30);
+        this.office.addChild(desk, mon, chair);
+        this.monitors.push(mon);
+      }
+    }
+    this.dark = new Graphics().rect(0, 0, 640, 360).fill(0x000000);
+    this.dark.alpha = 0;
+    this.office.addChild(this.dark);
+    // resplandor rojo de las pantallas (queda encendido tras el corte de luz)
+    this.glow = new Graphics();
+    for (const m of this.monitors) this.glow.rect(m.x + 6, m.y + 8, 36, 24).fill({ color: 0xff2d55, alpha: 0.5 });
+    this.glow.alpha = 0;
+    this.office.addChild(this.glow);
+    this.red = new Graphics().rect(0, 0, 640, 360).fill(0xff2d55);
+    this.red.alpha = 0;
+    this.office.addChild(this.red);
+    w.addChild(this.office);
+
+    // Fase B: el logo de SEK secuestrado
+    this.hostage = new Container();
+    this.hostage.visible = false;
+    this.logo = new Sprite(logoTex(8, 1, '#ff2d55', '#ff8fa3'));
+    this.logo.anchor.set(0.5);
+    this.logo.position.set(W / 2, 250);
+    this.hostage.addChild(this.logo);
+    this.hostage.addChild(ptxt(L('RED DE SEK CIFRADA', "SEK'S NETWORK ENCRYPTED"), { size: 44, color: 0xff4d6d, anchor: 0.5, x: W / 2, y: 420, spacing: 4 }));
+    this.files = ptxt('', { size: 24, color: 0x8a2a3a, anchor: 0.5, x: W / 2, y: 470 });
+    this.hostage.addChild(this.files);
+    this.glitch = new Graphics();
+    this.hostage.addChild(this.glitch);
+    this.screen.addChild(this.hostage);
+
+    this.say(0.6, 3.0, L('00:00 · El tiempo se agotó.', '00:00 · Time ran out.'));
+    this.say(3.2, 5.8, L('El ransomware cifró toda la red de SEK.', "The ransomware encrypted SEK's entire network."));
+    this.say(6.2, 9.6, L('Correos, respaldos y datos de clientes... todo quedó secuestrado.', 'Email, backups and client data... all held hostage.'));
+    this.at(0.3, () => sfx.alarm());
+    this.at(1.6, () => sfx.alarm());
+    this.at(3.2, () => tone(220, 0.9, 'sawtooth', 0.05, -180));
+    this.at(5.4, () => {
+      this.office.visible = false;
+      this.hostage.visible = true;
+      sfx.bad();
+      noise(0.5, 0.06, 'bandpass', 1500);
+    });
+  }
+
+  tick(dt, t) {
+    const fr = monitorFrames('ransom');
+    this.monitors.forEach((m, k) => (m.texture = fr[(Math.floor(t * 4) + k) % fr.length]));
+    if (t < 3.2) {
+      // luces que parpadean con la alarma
+      this.red.alpha = 0.08 + Math.max(0, Math.sin(t * 7)) * 0.16;
+      this.dark.alpha = t > 1.8 && Math.random() < 0.25 ? 0.6 : 0;
+    } else {
+      // corte de energía: solo quedan las pantallas en rojo
+      const k = Math.min(1, (t - 3.2) / 0.5);
+      this.red.alpha = 0;
+      this.dark.alpha = 0.8 * k;
+      this.glow.alpha = k * (0.7 + Math.sin(t * 5) * 0.3);
+    }
+    if (this.hostage.visible) {
+      const g = this.glitch.clear();
+      const glitching = Math.random() < 0.18;
+      this.logo.x = W / 2 + (glitching ? (Math.random() - 0.5) * 24 : 0);
+      this.logo.alpha = 0.85 + Math.sin(t * 9) * 0.15;
+      if (glitching) {
+        for (let s = 0; s < 6; s++) g.rect(W / 2 - 180 + Math.random() * 60, 130 + Math.random() * 240, 300, 3 + Math.random() * 10).fill({ color: s % 2 ? 0xff2d55 : 0x000000, alpha: 0.6 });
+      }
+      const names = ['clientes.xlsx', 'respaldo_07-00.bak', 'correo.pst', 'contratos.pdf', 'nomina.csv', 'proyectos.zip'];
+      const n = names[Math.floor(t * 6) % names.length];
+      this.files.text = L(`cifrando ${n}.locked ...`, `encrypting ${n}.locked ...`);
     }
   }
 }

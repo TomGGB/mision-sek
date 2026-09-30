@@ -21,7 +21,7 @@ import { settings, wantsTouch } from '../settings.js';
 import { saveGame, loadGame, clearGame } from './save.js';
 import { OptionsPanel } from './options.js';
 import { TouchPad } from './touchpad.js';
-import { ArrivalCutscene, OutbreakCutscene, VictoryCutscene } from './cutscenes.js';
+import { ArrivalCutscene, OutbreakCutscene, VictoryCutscene, DefeatCutscene } from './cutscenes.js';
 
 const OX = (W - RW * T) / 2; // centra la sala en pantalla
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -30,10 +30,66 @@ const WALK_SPEED = 4.8; // casillas por segundo (movimiento libre)
 const RUN_SPEED = 7.4;
 const ACCEL = 0.055; // segundos para alcanzar la velocidad (suavizado)
 const DECEL = 0.04;
-const FOOT_W = 11; // media anchura de la caja de colisión de los pies (px)
-const FOOT_H = 12; // alto de la caja de los pies (px)
+const FOOT_W = 14; // media anchura del cuerpo para colisionar (px), como un personaje de RPG Maker
+const FOOT_H = 38; // alto de la huella: la cabeza no se monta sobre muebles ni muros
 const CORNER = 16; // cuánto ayuda a rodear esquinas (px)
 const WALK = [0, 1, 2, 1]; // ciclo de caminata estilo RPG Maker
+// Nombres que aparecen junto al "!" al ponerte frente a algo interactuable
+const NAMES = {
+  logo: L('Logo de SEK', 'SEK logo'),
+  cctv: L('Monitor de cámaras', 'Security cameras'),
+  lobbyPoster: L('Afiche', 'Poster'),
+  poster: L('Afiche', 'Poster'),
+  poster2: L('Afiche', 'Poster'),
+  luis: L('Luis · Guardia', 'Luis · Guard'),
+  logbook: L('Libro de visitas', 'Visitor logbook'),
+  visitorPC: L('Sistema de visitas', 'Visitor system'),
+  receptionPhone: L('Teléfono', 'Phone'),
+  wifiSign: L('Letrero Wi-Fi', 'Wi-Fi sign'),
+  plant: L('Planta', 'Plant'),
+  sofa: L('Sofá', 'Sofa'),
+  magazines: L('Revistas', 'Magazines'),
+  usb: L('Pendrive', 'USB drive'),
+  cooler: L('Dispensador de agua', 'Water cooler'),
+  marco: L('Técnico de impresoras', 'Printer technician'),
+  whiteboard: L('Pizarra', 'Whiteboard'),
+  calendar: L('Calendario', 'Calendar'),
+  clock: L('Reloj', 'Clock'),
+  alarm: L('Alarma', 'Alarm'),
+  coffee: L('Cafetera', 'Coffee machine'),
+  flowers: L('Mesa con flores', 'Flower table'),
+  trash: L('Basurero', 'Trash can'),
+  pcPedro: L('PC de Pedro', "Pedro's PC"),
+  photo: L('Foto', 'Photo'),
+  pcCamila: L('PC de Camila', "Camila's PC"),
+  mug: L('Taza', 'Mug'),
+  papers: L('Papeles', 'Papers'),
+  pcAndres: L('PC de Andrés', "Andrés's PC"),
+  stickyNote: L('Nota adhesiva', 'Sticky note'),
+  printer: L('Impresora', 'Printer'),
+  coat: L('Perchero', 'Coat rack'),
+  shredder: L('Trituradora', 'Shredder'),
+  boxes: L('Cajas', 'Boxes'),
+  rack: L('Rack de servidores', 'Server rack'),
+  rogue: L('Aparato extraño', 'Strange gadget'),
+  acPanel: L('Aire acondicionado', 'Air conditioning'),
+  switch: L('Switch de red', 'Network switch'),
+  siem: L('Consola SIEM', 'SIEM console'),
+  backup: L('Servidor de respaldos', 'Backup server'),
+  phone: L('Teléfono', 'Phone'),
+  pablo: L('Pablo Videla · Hacker ético', 'Pablo Videla · Ethical hacker'),
+  camila: L('Camila', 'Camila'),
+  books: L('Estantería', 'Bookshelf'),
+  tv: L('Pantalla', 'TV screen'),
+  award: L('Premio', 'Award'),
+  cipherBoard: L('Pizarra', 'Whiteboard'),
+  table: L('Mesa de reuniones', 'Meeting table'),
+  laptop: L('Laptop de Gerencia', 'Management laptop'),
+  joaquinPhone: L('Teléfono de Joaquín', "Joaquín's phone"),
+  safe: L('Caja fuerte', 'Safe'),
+  joaquin: L('Joaquín · Gerente', 'Joaquín · Manager'),
+  door: L('Puerta de la sala de servidores', 'Server room door'),
+};
 const GLOW = { locked: 0xffc83d, ransom: 0xff3b5c, unlocked: 0xd4d4d4, on: 0x2bff88, terminal: 0x2bff88, siem: 0xff3b5c, off: 0 };
 const ITEMS = {
   usb: { name: L('USB sospechoso', 'Suspicious USB'), color: 0xd11f3a },
@@ -359,6 +415,15 @@ export class EscapeScene extends Container {
     this.bubble.zIndex = 99999;
     this.bubble.visible = false;
     this.ents.addChild(this.bubble);
+    // Descriptor: nombre de lo que tienes enfrente, junto al "!"
+    this.tag = new Container();
+    this.tag.bg = new Graphics();
+    this.tag.caption = ptxt('', { size: 24, color: SEK.text, anchor: 0.5 });
+    this.tag.addChild(this.tag.bg, this.tag.caption);
+    this.tag.zIndex = 99999;
+    this.tag.visible = false;
+    this.tag.current = null;
+    this.ents.addChild(this.tag);
     this.refreshHud();
   }
 
@@ -481,6 +546,14 @@ export class EscapeScene extends Container {
     m.glow.visible = !!GLOW[state];
     m.glow.tint = GLOW[state] || 0xffffff;
     m.state = state;
+  }
+
+  /** Nombre visible de lo que hay enfrente (para la etiqueta junto al "!"). */
+  targetName(tgt) {
+    if (this.grid[tgt.y]?.[tgt.x] === 'D') return NAMES.door;
+    if (tgt.npc) return NAMES[tgt.npc.id] ?? null;
+    const act = this.cells.get(`${tgt.x},${tgt.y}`)?.act;
+    return NAMES[act] ?? null;
   }
 
   /** Lo que hay justo frente al agente (sondea delante de sus pies). */
@@ -1481,8 +1554,7 @@ export class EscapeScene extends Container {
     if (win) {
       await this.cinematic(VictoryCutscene);
       await this.blackText(S.EPILOGUE);
-    }
-    else await wait(400);
+    } else await this.cinematic(DefeatCutscene);
     this.mgr.goto(EscapeResult, { win, timeLeft: Math.max(0, this.timeLeft), errors: this.errors, flags: this.f });
   }
 
@@ -1686,12 +1758,34 @@ export class EscapeScene extends Container {
       this.wasRinging = on;
     }
     if (!this.p.moving) this.p.sprite.scale.y = 1 + (Math.sin(t * 2.5) > 0.7 ? 0.02 : 0);
-    const tgt = this.mode === 'explore' && !this.p.moving ? this.frontTarget() : null;
+    const tgt = this.mode === 'explore' && !this.stack.length ? this.frontTarget() : null;
     this.bubble.visible = !!tgt;
+    const name = tgt ? this.targetName(tgt) : null;
+    this.tag.visible = !!name;
     if (tgt) {
       const top = tgt.prop?.wall ? tgt.y * T + 6 : tgt.npc ? tgt.y * T - 26 : tgt.y * T - 18;
-      this.bubble.position.set(tgt.x * T + 24, top + Math.sin(t * 6) * 3);
-    }
+      const bob = Math.sin(t * 6) * 3;
+      this.bubble.position.set(tgt.x * T + 24, top + bob);
+      if (name) {
+        if (this.tag.current !== name) {
+          // nuevo objetivo: redibuja la etiqueta con un pequeño "pop"
+          this.tag.current = name;
+          this.tag.caption.text = name;
+          const w = Math.ceil(this.tag.caption.width) + 24;
+          this.tag.bg.clear().roundRect(-w / 2, -16, w, 32, 6).fill({ color: 0x0a0a0a, alpha: 0.9 }).stroke({ width: 2, color: SEK.green });
+          this.tag.bg.poly([-6, 16, 6, 16, 0, 22]).fill(SEK.green);
+          this.tag.w = w;
+          this.tag.scale.set(0.7);
+          tween(this.tag.scale, { x: 1, y: 1 }, { dur: 180, fn: ease.outBack, owner: this.tag });
+          sfx.hover();
+        }
+        // sobre el "!", sin salirse de la sala
+        const half = this.tag.w / 2;
+        const tx = Math.max(half + 4, Math.min(RW * T - half - 4, tgt.x * T + 24));
+        const ty = top - 50 < 20 ? top + 44 : top - 50;
+        this.tag.position.set(tx, ty + bob);
+      }
+    } else this.tag.current = null;
   }
 
   /** Música dinámica: capas según acto, alarma, minijuego, diálogos y tiempo restante. */
@@ -1700,6 +1794,7 @@ export class EscapeScene extends Container {
     const top = this.stack.map((o) => o.constructor.name);
     let mood = 'act1';
     if (top.includes('NetDungeon')) mood = 'dungeon';
+    else if (top.includes('DefeatCutscene')) mood = 'silent';
     else if (this.mode === 'end' && f.recover) mood = 'victory';
     else if (f.act2) mood = f.contain ? 'calm' : this.currentAct() === 3 ? 'act3' : 'act2';
     music.mood(mood);
@@ -1735,7 +1830,7 @@ export class EscapeScene extends Container {
 
   canStand(px, py) {
     for (const [x, y] of this.footTiles(px, py)) {
-      if (!this.walkable(x, y)) return false;
+      if (!this.walkable(x, y) && !this.stuck?.has(x + ',' + y)) return false;
       if (this.exitLocked(x, y)) {
         this.bumpExit = true;
         return false;
@@ -1792,6 +1887,8 @@ export class EscapeScene extends Container {
     }
 
     this.bumpExit = false;
+    // si algo sólido quedó encima del agente (p. ej. un NPC), puede salir de ahí
+    this.stuck = new Set(this.footTiles(p.px, p.py).filter(([x, y]) => !this.walkable(x, y)).map(([x, y]) => x + ',' + y));
     const ox = p.px;
     const oy = p.py;
     const n = Math.max(1, Math.ceil((Math.hypot(p.vx, p.vy) * dt) / 6)); // sub-pasos
