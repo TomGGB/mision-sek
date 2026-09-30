@@ -34,9 +34,10 @@ export const LOOKS = {
   },
   // Cameo: Pablo Videla, hacker profesional (Red Team de SEK)
   pablo: {
-    hair: '#1f1713', hairDark: '#0e0a08', hairLight: '#3d2c22', skin: '#e2b48c', skinDark: '#c6906a',
-    top: '#232323', topDark: '#141414', topLight: '#3a3a3a', shirt: '#232323', pants: '#34405a', pantsDark: '#232b3d',
-    shoes: '#1a1a1a', eyes: '#2b1f27', long: true, beard: '#3a2a20', fullBeard: true, wavy: true,
+    hair: '#231915', hairDark: '#120c0a', hairLight: '#44332a', skin: '#e6b995', skinDark: '#c99471',
+    top: '#1f1f1f', topDark: '#111111', topLight: '#333333', shirt: '#1f1f1f', pants: '#2c3547', pantsDark: '#1c2230',
+    shoes: '#1a1a1a', eyes: '#2b1f27', glasses: true, beard: '#4a3024', fullBeard: true,
+    shortHair: true, tee: true, lanyard: '#3a78d8',
   },
   paz: {
     hair: '#e9ecf1', hairDark: '#b9bec8', hairLight: '#ffffff', skin: '#e3ae80', skinDark: '#c48b5f',
@@ -97,7 +98,18 @@ function drawChar(P, L, dir, frame) {
   RB(L.top, 15, 26, 18, 13);
   R(L.topLight, 16, 26, 16, 2);
   R(L.topDark, 15, 37, 18, 2);
-  if (dir === 'down') {
+  if (dir === 'down' && L.tee) {
+    R(L.topDark, 20, 26, 8, 1); // cuello redondo
+    if (L.lanyard) {
+      R(L.lanyard, 19, 26, 2, 3);
+      R(L.lanyard, 27, 26, 2, 3);
+      R(L.lanyard, 20, 29, 2, 2);
+      R(L.lanyard, 26, 29, 2, 2);
+      R(L.lanyard, 22, 31, 4, 1);
+      RB('#f2f6fb', 22, 32, 4, 5);
+      R(L.lanyard, 22, 32, 4, 1);
+    }
+  } else if (dir === 'down') {
     R(L.shirt, 22, 26, 4, 5);
     R(L.shirt, 23, 31, 2, 2);
     R(L.topDark, 21, 27, 1, 10);
@@ -231,6 +243,17 @@ function drawChar(P, L, dir, frame) {
   } else if (L.beard && side) {
     E(L.beard, 29, cy + 11, 6, 3);
     if (L.fullBeard) R(L.beard, 25, cy + 8, 3, 4);
+  }
+  if (L.shortHair && dir === 'down') {
+    R(L.beard, 11, cy + 2, 3, 6); // patillas
+    R(L.beard, 34, cy + 2, 3, 6);
+    R(L.skin, 13, cy + 1, 22, 3); // despeja el flequillo corto
+    for (const [x, w, h] of [[13, 7, 3], [20, 6, 2], [26, 5, 1]]) R(L.hair, x, cy + 1, w, h); // flequillo hacia la izquierda
+    R(L.hairDark, 29, cy - 9, 1, 8); // partidura
+    R(L.hairLight, 17, cy - 8, 8, 2);
+  } else if (L.shortHair && side) {
+    R(L.beard, 22, cy + 3, 4, 7); // patilla
+    R(L.skin, 27, cy + 1, 8, 2);
   }
   if (L.wavy) {
     // ondas del pelo: mechones irregulares a los costados y en la nuca
