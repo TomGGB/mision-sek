@@ -1,4 +1,5 @@
 // Audio del juego: efectos sintetizados con WebAudio (sin archivos) y buses de mezcla.
+import { settings } from './settings.js';
 let ctx = null;
 let master = null;
 let sfxBus = null;
@@ -12,13 +13,13 @@ export function audio(create = true) {
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       master = ctx.createGain();
-      master.gain.value = muted ? 0 : 1;
+      master.gain.value = muted ? 0 : settings.master / 10;
       master.connect(ctx.destination);
       sfxBus = ctx.createGain();
-      sfxBus.gain.value = 0.9;
+      sfxBus.gain.value = (settings.sfx / 10) * 0.9;
       sfxBus.connect(master);
       musicBus = ctx.createGain();
-      musicBus.gain.value = 0.5;
+      musicBus.gain.value = (settings.music / 10) * 0.6;
       musicBus.connect(master);
     } catch {
       return null;
@@ -132,10 +133,19 @@ export const sfx = {
   menu: () => tone(1046, 0.06, 'triangle', 0.04),
   toggle() {
     muted = !muted;
-    if (master) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.05);
+    applyVolumes();
     return muted;
   },
   get muted() {
     return muted;
   },
 };
+
+/** Aplica los volúmenes guardados en las opciones (general, música y efectos). */
+export function applyVolumes() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  master.gain.setTargetAtTime(muted ? 0 : settings.master / 10, t, 0.05);
+  sfxBus.gain.setTargetAtTime((settings.sfx / 10) * 0.9, t, 0.05);
+  musicBus.gain.setTargetAtTime((settings.music / 10) * 0.6, t, 0.05);
+}

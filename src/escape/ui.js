@@ -3,6 +3,7 @@ import { W, H, C, SEK, PIXEL } from '../theme.js';
 import { txt } from '../ui.js';
 import { sfx } from '../sfx.js';
 import { tween, ease } from '../tween.js';
+import { settings, TEXT_SPEEDS } from '../settings.js';
 
 export const WIN_BG = SEK.card;
 
@@ -176,7 +177,7 @@ export class DialogBox extends Container {
     this.arrow.alpha = this.list ? 0 : 0.5 + Math.sin(performance.now() / 180) * 0.5;
     if (this.shown < this.full.length) {
       const before = Math.floor(this.shown);
-      this.shown = Math.min(this.full.length, this.shown + dt * 55);
+      this.shown = Math.min(this.full.length, this.shown + dt * 55 * TEXT_SPEEDS[settings.textSpeed]);
       const now = Math.floor(this.shown);
       this.text.text = this.full.slice(0, now);
       // voz pixel: un "bip" cada 2 letras con el tono de cada personaje

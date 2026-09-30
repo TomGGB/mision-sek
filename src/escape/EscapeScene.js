@@ -16,11 +16,16 @@ import { InventoryMenu } from './menu.js';
 import { NetDungeon } from './dungeon.js';
 import { itemIcon } from './icons.js';
 import { music } from '../music.js';
+import { settings, wantsTouch } from '../settings.js';
+import { saveGame, loadGame, clearGame } from './save.js';
+import { OptionsPanel } from './options.js';
 
 const OX = (W - RW * T) / 2; // centra la sala en pantalla
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const KEYMAP = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
-const SPEED = 5;
+const WALK_SPEED = 6.2; // casillas por segundo
+const RUN_SPEED = 9.5;
+const TURN_DELAY = 0.07; // un toque corto solo gira al personaje
 const WALK = [0, 1, 2, 1]; // ciclo de caminata estilo RPG Maker
 const GLOW = { locked: 0xffc83d, ransom: 0xff3b5c, unlocked: 0xd4d4d4, on: 0x2bff88, terminal: 0x2bff88, siem: 0xff3b5c, off: 0 };
 const ITEMS = {
@@ -47,7 +52,7 @@ function glow(color, r) {
 }
 
 export class EscapeScene extends Container {
-  constructor(mgr) {
+  constructor(mgr, params = {}) {
     super();
     this.mgr = mgr;
     this.timeLeft = S.TIME_LIMIT;
@@ -71,27 +76,83 @@ export class EscapeScene extends Container {
     this.fader = new Graphics().rect(0, 0, W, H).fill(0x000000);
     this.fader.alpha = 0;
     this.addChild(this.overlays, this.fader, this.topHud);
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) this.buildTouch();
+    if (wantsTouch()) this.buildTouch();
 
     this.onDown = (e) => this.keyDown(e);
     this.onUp = (e) => {
+      this.shiftHeld = e.shiftKey;
       const d = KEYMAP[e.key];
       if (d) this.held = this.held.filter((h) => h !== d);
     };
+    // Guardado automático al cerrar o recargar la página
+    this.onHide = () => this.autosave(true);
+    window.addEventListener('beforeunload', this.onHide);
+    document.addEventListener('visibilitychange', this.onHide);
+    this.saveTimer = 0;
     window.addEventListener('keydown', this.onDown);
     window.addEventListener('keyup', this.onUp);
     if (import.meta.env.DEV) window.__escape = this;
 
-    this.loadMap('lobby', { x: 11, y: 12, dir: 'up' });
     music.start();
-    music.mood('act1');
-    this.intro();
+    const save = params.continue ? loadGame() : null;
+    if (save) this.restore(save);
+    else {
+      clearGame();
+      this.loadMap('lobby', { x: 11, y: 12, dir: 'up' });
+      music.mood('act1');
+      this.intro();
+    }
   }
 
   destroy(o) {
     window.removeEventListener('keydown', this.onDown);
     window.removeEventListener('keyup', this.onUp);
+    window.removeEventListener('beforeunload', this.onHide);
+    document.removeEventListener('visibilitychange', this.onHide);
     super.destroy(o);
+  }
+
+  // ═════════════════════════ Guardado automático ═════════════════════════
+
+  /** Guarda la partida. silent = sin indicador (guardados periódicos o al cerrar la página). */
+  autosave(silent = false) {
+    if (this.mode === 'intro' || this.mode === 'end' || !this.p) return;
+    const ok = saveGame({
+      f: this.f,
+      items: this.items,
+      quests: [...this.quests.entries()],
+      timeLeft: this.timeLeft,
+      errors: this.errors,
+      mapId: this.mapId,
+      pos: { x: this.p.x, y: this.p.y, dir: this.p.dir },
+    });
+    if (ok && !silent) this.saveBadge();
+  }
+
+  saveBadge() {
+    this.badge?.destroy({ children: true });
+    const c = new Container();
+    const t = ptxt('💾 PROGRESO GUARDADO', { size: 22, color: SEK.green, anchor: [1, 0.5], x: W - 30, y: H - 30, spacing: 2 });
+    c.addChild(new Graphics().rect(W - t.width - 46, H - 50, t.width + 32, 40).fill({ color: SEK.bg, alpha: 0.85 }).rect(W - t.width - 46, H - 50, 3, 40).fill(SEK.green), t);
+    this.topHud.addChild(c);
+    this.badge = c;
+    c.alpha = 0;
+    tween(c, { alpha: 1 }, { dur: 200 })
+      .then(() => tween(c, { alpha: 0 }, { dur: 500, delay: 1400 }))
+      .then(() => !c.destroyed && c.destroy({ children: true }));
+  }
+
+  /** Continúa una partida guardada. */
+  restore(save) {
+    this.f = save.f ?? {};
+    this.items = save.items ?? [];
+    this.quests = new Map(save.quests ?? []);
+    this.timeLeft = save.timeLeft;
+    this.errors = save.errors ?? 0;
+    this.actNum = this.currentAct();
+    this.loadMap(save.mapId, save.pos);
+    this.mode = 'explore';
+    this.toast('▶ PARTIDA RECUPERADA', SEK.green);
   }
 
   // ═════════════════════════ Mapas ═════════════════════════
@@ -366,8 +427,8 @@ export class EscapeScene extends Container {
   }
 
   place(fx, fy) {
-    const x = fx * T + T / 2;
-    const y = fy * T + T - 2;
+    const x = Math.round(fx * T + T / 2);
+    const y = Math.round(fy * T + T - 2);
     this.p.sprite.position.set(x, y);
     this.p.shadow.position.set(x, y - 2);
     this.p.sprite.zIndex = fy * T + T;
@@ -420,6 +481,7 @@ export class EscapeScene extends Container {
     this.mode = 'explore';
     this.toast(`📍 ${this.map.name}`, 0xffffff);
     if (exit.to === 'office' && !this.f.act2) await this.startAct2();
+    this.autosave();
   }
 
   // ═════════════════════════ HUD ═════════════════════════
@@ -531,6 +593,7 @@ export class EscapeScene extends Container {
     show.onRender = () => (rays.rotation += 0.02);
     sfx.itemGet();
     const [name, desc] = S.ITEM_INFO[id];
+    this.pendingSave = true;
     await this.say([`¡Obtuviste: ${name}!`, desc]);
     show.destroy({ children: true });
     mini.destroy();
@@ -586,6 +649,7 @@ export class EscapeScene extends Container {
     if (this.quests.get(id) !== 'active') return;
     this.quests.set(id, good ? 'done' : 'failed');
     if (good) this.questPopup('MISIÓN COMPLETADA', S.QUESTS[id], true);
+    this.pendingSave = true;
     this.refreshHud();
   }
 
@@ -597,6 +661,7 @@ export class EscapeScene extends Container {
       if (st === 'active' && q.main && q.done(f)) {
         this.quests.set(id, 'done');
         this.questPopup('MISIÓN COMPLETADA', q, true);
+        this.pendingSave = true;
       }
     }
     const chain = [
@@ -1353,6 +1418,7 @@ export class EscapeScene extends Container {
   async finish(win) {
     if (this.mode === 'end') return;
     this.mode = 'end';
+    clearGame();
     if (win) await this.blackText(S.EPILOGUE);
     else await wait(400);
     this.mgr.goto(EscapeResult, { win, timeLeft: Math.max(0, this.timeLeft), errors: this.errors, flags: this.f });
@@ -1362,6 +1428,7 @@ export class EscapeScene extends Container {
 
   keyDown(e) {
     const top = [...this.stack].reverse().find((o) => o.key);
+    this.shiftHeld = e.shiftKey;
     if (top && top.key(e) !== false) {
       e.preventDefault();
       return;
@@ -1396,23 +1463,36 @@ export class EscapeScene extends Container {
     this.held = [];
     const c = new Container();
     c.addChild(blocker(0.6));
-    const win = rpgWindow(420, 260);
-    win.position.set(W / 2 - 210, 220);
-    c.addChild(win, ptxt('PAUSA', { size: 40, color: SEK.green, anchor: [0.5, 0], x: W / 2, y: 234, spacing: 4 }));
-    const opts = ['Continuar', 'Reiniciar misión', `Sonido: ${sfx.muted ? 'NO' : 'SÍ'}`, 'Salir al título'];
+    const win = rpgWindow(420, 310);
+    win.position.set(W / 2 - 210, 200);
+    c.addChild(win, ptxt('PAUSA', { size: 40, color: SEK.green, anchor: [0.5, 0], x: W / 2, y: 214, spacing: 4 }));
+    c.addChild(ptxt('Tu progreso se guarda automáticamente', { size: 20, color: SEK.dim, anchor: [0.5, 0], x: W / 2, y: 470 }));
+    const opts = ['Continuar', 'Opciones', 'Reiniciar misión', 'Guardar y salir al título'];
     c.list = new MenuList(opts, {
       width: 360,
       onPick: (i) => {
         if (i === 0) this.closePause();
-        if (i === 1) this.mgr.goto(EscapeScene);
-        if (i === 2) {
-          sfx.toggle();
-          c.list.items[2].text = `Sonido: ${sfx.muted ? 'NO' : 'SÍ'}`;
+        if (i === 1) {
+          // opciones sobre la pausa: se oculta el menú de pausa y el reloj sigue detenido
+          c.visible = false;
+          this.optionsFromPause = true;
+          this.open((done) => new OptionsPanel({ onClose: done })).then(() => {
+            this.optionsFromPause = false;
+            c.visible = true;
+            this.mode = 'pause';
+          });
         }
-        if (i === 3) import('../scenes/TitleScene.js').then((m) => this.mgr.goto(m.TitleScene));
+        if (i === 2) {
+          clearGame();
+          this.mgr.goto(EscapeScene);
+        }
+        if (i === 3) {
+          this.autosave(true);
+          import('../scenes/TitleScene.js').then((m) => this.mgr.goto(m.TitleScene));
+        }
       },
     });
-    c.list.position.set(W / 2 - 180, 288);
+    c.list.position.set(W / 2 - 180, 268);
     c.addChild(c.list);
     this.pauseMenu = c;
     this.addChild(c);
@@ -1454,7 +1534,7 @@ export class EscapeScene extends Container {
     this.time += dt;
     for (const o of this.stack) o.update?.(dt);
     this.animate(dt);
-    if (this.mode === 'intro' || this.mode === 'pause' || this.mode === 'end') return;
+    if (this.mode === 'intro' || this.mode === 'pause' || this.mode === 'end' || this.optionsFromPause) return;
 
     // Cuenta regresiva (sigue corriendo durante diálogos y puzles: ¡es contrarreloj!)
     const before = Math.ceil(this.timeLeft);
@@ -1469,6 +1549,13 @@ export class EscapeScene extends Container {
     }
     if (this.timeLeft <= 0) return this.finish(false);
     if (this.mode === 'explore') this.move(dt);
+    // puntos de guardado: tras misiones/objetos (al volver a explorar) y cada 20 s
+    this.saveTimer += dt;
+    if (this.mode === 'explore' && (this.pendingSave || this.saveTimer > 20)) {
+      this.autosave(!this.pendingSave);
+      this.pendingSave = false;
+      this.saveTimer = 0;
+    }
   }
 
   animate(dt) {
@@ -1566,44 +1653,81 @@ export class EscapeScene extends Container {
     music.duck(top.some((n) => n === 'DialogBox' || n === 'Closeup' || n === 'InventoryMenu') || this.mode === 'pause');
   }
 
-  move(dt) {
+  /** Intenta avanzar una casilla en la dirección d. Devuelve true si empezó a moverse. */
+  tryStep(d) {
     const p = this.p;
-    if (p.moving) {
-      p.t = Math.min(1, p.t + dt * SPEED);
-      this.place(p.fromX + (p.x - p.fromX) * p.t, p.fromY + (p.y - p.fromY) * p.t);
-      this.face(p.dir, WALK[(p.steps * 2 + (p.t > 0.5 ? 1 : 0)) % 4]);
-      if (p.t < 1) return;
-      p.moving = false;
-      p.steps++;
-      sfx.step();
-      if (this.grid[p.y][p.x] === 'X') {
-        const exit = this.map.exits.find((e) => e.x === p.x && e.y === p.y);
-        if (exit) return this.travel(exit);
+    const [dx, dy] = DIRS[d];
+    const nx = p.x + dx;
+    const ny = p.y + dy;
+    if (this.grid[ny]?.[nx] === 'X') {
+      const exit = this.map.exits.find((ex) => ex.x === nx && ex.y === ny);
+      if (exit?.req === 'act1' && !(this.f.intruder && this.f.usb)) {
+        this.held = [];
+        this.face(d, 1);
+        this.say(this.f.intruder ? 'Luis: "¡Espera! Antes revisa bien la sala de espera: vi a alguien dejar algo junto al sofá."' : 'Luis: "¡Espera! Antes ayúdame con ese visitante, por favor."');
+        return false;
       }
     }
+    if (!this.walkable(nx, ny)) return false;
+    p.dir = d;
+    p.fromX = p.x;
+    p.fromY = p.y;
+    p.x = nx;
+    p.y = ny;
+    p.moving = true;
+    return true;
+  }
+
+  /**
+   * Movimiento por casillas pero continuo: si mantienes la tecla, el agente encadena
+   * casillas sin detenerse (y puede doblar en la siguiente). Un toque corto solo gira.
+   */
+  move(dt) {
+    const p = this.p;
+    const running = settings.run === 1 ? !this.shiftHeld : this.shiftHeld;
+    const speed = running ? RUN_SPEED : WALK_SPEED;
+    if (p.turnDelay > 0) p.turnDelay -= dt;
+
+    if (p.moving) {
+      p.t += dt * speed;
+      if (p.t >= 1) {
+        const extra = p.t - 1;
+        p.moving = false;
+        p.t = 0;
+        p.steps++;
+        sfx.step();
+        if (this.grid[p.y][p.x] === 'X') {
+          const exit = this.map.exits.find((ex) => ex.x === p.x && ex.y === p.y);
+          if (exit) {
+            this.place(p.x, p.y);
+            return this.travel(exit);
+          }
+        }
+        const d = this.held[this.held.length - 1];
+        if (d && this.tryStep(d)) p.t = Math.min(extra, 0.5); // sigue caminando sin pausa
+        else {
+          this.place(p.x, p.y);
+          this.face(p.dir, 1);
+          return;
+        }
+      }
+      this.place(p.fromX + (p.x - p.fromX) * p.t, p.fromY + (p.y - p.fromY) * p.t);
+      this.face(p.dir, WALK[(p.steps * 2 + (p.t > 0.5 ? 1 : 0)) % 4]);
+      return;
+    }
+
     const d = this.held[this.held.length - 1];
     if (!d) {
       if (p.sprite.texture !== p.frames[p.dir][1]) this.face(p.dir, 1);
       return;
     }
-    this.face(d, 1);
-    const [dx, dy] = DIRS[d];
-    const nx = p.x + dx;
-    const ny = p.y + dy;
-    if (this.grid[ny]?.[nx] === 'X') {
-      const exit = this.map.exits.find((e) => e.x === nx && e.y === ny);
-      if (exit?.req === 'act1' && !(this.f.intruder && this.f.usb)) {
-        this.held = [];
-        this.say(this.f.intruder ? 'Luis: "¡Espera! Antes revisa bien la sala de espera: vi a alguien dejar algo junto al sofá."' : 'Luis: "¡Espera! Antes ayúdame con ese visitante, por favor."');
-        return;
-      }
+    if (d !== p.dir) {
+      // girar primero; si la tecla sigue presionada, empieza a caminar
+      this.face(d, 1);
+      p.turnDelay = TURN_DELAY;
+      return;
     }
-    if (!this.walkable(nx, ny)) return;
-    p.fromX = p.x;
-    p.fromY = p.y;
-    p.x = nx;
-    p.y = ny;
-    p.t = 0;
-    p.moving = true;
+    if (p.turnDelay > 0) return;
+    if (!this.tryStep(d)) this.face(d, 1);
   }
 }

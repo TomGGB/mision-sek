@@ -2,7 +2,7 @@
 //  Misión SEK · Contrarreloj — guion, puzles y textos
 // ════════════════════════════════════════════════════════════════════
 
-export const TIME_LIMIT = 25 * 60;
+export const TIME_LIMIT = 15 * 60;
 export const PIN = '1403';
 export const SAFE_CODE = '415';
 
@@ -57,7 +57,7 @@ export const INTRO = [
   'Lunes, 08:40. Edificio corporativo de SEK.',
   'Hoy es tu primer día en el equipo de ciberseguridad.',
   'Pero algo no anda bien: el SOC detectó actividad extraña en la red hace unos minutos.',
-  'Tienes 25 minutos antes de que un posible ataque se propague a toda la empresa. ¡El tiempo corre!',
+  'Tienes 15 minutos antes de que un posible ataque se propague a toda la empresa. ¡El tiempo corre!',
 ];
 
 export const ACT2_INTRO = [

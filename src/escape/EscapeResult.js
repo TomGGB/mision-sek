@@ -12,9 +12,9 @@ import { music } from '../music.js';
 const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 function rank(timeLeft, errors) {
-  if (timeLeft >= 10 * 60 && errors === 0) return ['S', 'Experto en respuesta a incidentes', C.yellow];
-  if (timeLeft >= 6 * 60 && errors <= 3) return ['A', 'Analista de ciberseguridad', C.green];
-  if (timeLeft >= 2 * 60) return ['B', 'Defensor en formación', C.cyan];
+  if (timeLeft >= 6 * 60 && errors === 0) return ['S', 'Experto en respuesta a incidentes', C.yellow];
+  if (timeLeft >= 3.5 * 60 && errors <= 3) return ['A', 'Analista de ciberseguridad', C.green];
+  if (timeLeft >= 60) return ['B', 'Defensor en formación', C.cyan];
   return ['C', 'Lo lograste por muy poco', C.orange];
 }
 

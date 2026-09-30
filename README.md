@@ -10,7 +10,7 @@ La estética sigue a [sek.io](https://sek.io): fondo casi negro `#0a0a0a`, tarje
 - `src/escape/logo.js`: isotipo de SEK rasterizado a pixel art desde la geometría del SVG oficial (arco, esfera y base). En la portada aparece formado por partículas, como en el sitio.
 - `src/escape/palette.js`: remapeo automático de todo el pixel art a la paleta SEK (grafito y negro, con luces verdes).
 
-## Historia (25 minutos, 3 actos, 3 salas)
+## Historia (15 minutos, 3 actos, 3 salas)
 
 **Acto I · Llegada (Recepción).** Es tu primer día en SEK. Un "técnico de impresoras" pide que lo dejes pasar: revisa su credencial, compáralo con el sistema de visitas y los proveedores autorizados, y frena el *tailgating*. En la sala de espera hay un USB tentador ("SUELDOS 2025"): no lo conectes (*baiting*).
 
@@ -33,7 +33,11 @@ Cada error resta tiempo. Al final recibes un rango de S a C, un resumen de 10 le
 
 **Personajes:** la agente (tú), Luis (guardia), Marco (falso técnico), Camila (compañera), Joaquín (gerente), el deepfake de Carlos Méndez y la Directora Paz (epílogo).
 
-**Controles:** WASD o flechas para moverte · E, Espacio o Enter para interactuar · Esc para pausar. En pantallas táctiles aparece un control en pantalla.
+**Controles:** WASD o flechas para moverte (Shift para correr) · E o Espacio para interactuar · Tab/I mochila y misiones · H pista · Esc pausa. En pantallas táctiles aparece un control en pantalla.
+
+**Guardado automático:** la partida se guarda al cambiar de sala, completar misiones, conseguir objetos, cada 20 segundos y al cerrar o recargar la página. La portada muestra **Continuar** si hay una partida guardada.
+
+**Opciones** (portada y pausa): volumen general, música y efectos, velocidad del texto, modo de correr, controles táctiles y pantalla completa. Se guardan en el navegador.
 
 ## Ejecutar
 

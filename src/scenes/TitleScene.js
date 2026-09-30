@@ -4,11 +4,14 @@ import { txt } from '../ui.js';
 import { ease } from '../tween.js';
 import { sfx, audio } from '../sfx.js';
 import { music } from '../music.js';
-import { rpgWindow, ptxt, MenuList, PixelButton, blocker } from '../escape/ui.js';
+import { rpgWindow, ptxt, PixelButton, blocker } from '../escape/ui.js';
 import { lockupTex, logoCells } from '../escape/logo.js';
 import { GLOSSARY, CREDITS } from '../escape/story.js';
 import { loadRecords } from '../escape/records.js';
 import { EscapeScene } from '../escape/EscapeScene.js';
+import { loadGame, clearGame } from '../escape/save.js';
+import { OptionsPanel } from '../escape/options.js';
+import { MAPS } from '../escape/maps.js';
 
 const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
@@ -27,7 +30,7 @@ export class TitleScene extends Container {
     this.addChild(bg);
 
     const halo = new Graphics();
-    for (let k = 10; k >= 1; k--) halo.circle(930, 400, k * 34).fill({ color: SEK.green, alpha: 0.018 });
+    for (let k = 10; k >= 1; k--) halo.circle(930, 370, k * 34).fill({ color: SEK.green, alpha: 0.018 });
     halo.blendMode = 'add';
     this.halo = halo;
     this.addChild(halo);
@@ -55,7 +58,7 @@ export class TitleScene extends Container {
     this.addChild(txt('Misión SEK:', { font: PIXEL, size: 104, color: SEK.text, x: 76, y: 196 }));
     this.addChild(txt('Contrarreloj', { font: PIXEL, size: 104, color: SEK.green, x: 76, y: 280, shadow: SEK.green }));
     this.addChild(
-      ptxt('Escaperoom virtual de ciberseguridad. Tienes 25 minutos para descubrir qué está pasando en las oficinas de SEK... antes de que sea tarde.', {
+      ptxt('Escaperoom virtual de ciberseguridad. Tienes 15 minutos para descubrir qué está pasando en las oficinas de SEK... antes de que sea tarde.', {
         size: 28,
         color: 0xd4d4d4,
         x: 80,
@@ -66,16 +69,23 @@ export class TitleScene extends Container {
     );
 
     // Botones principales
-    this.buttons = [
-      new PixelButton('Nueva partida', { w: 250, h: 62, size: 32, primary: true, onClick: () => this.start() }),
-      new PixelButton('Récords', { w: 170, h: 62, size: 32, onClick: () => this.showRecords() }),
-      new PixelButton('Opciones', { w: 170, h: 62, size: 32, onClick: () => this.showOptions() }),
-    ];
+    this.save = loadGame();
+    this.buttons = [];
+    if (this.save) this.buttons.push(new PixelButton('Continuar', { w: 200, h: 62, size: 32, primary: true, onClick: () => this.continueGame() }));
+    this.buttons.push(
+      new PixelButton('Nueva partida', { w: 220, h: 62, size: 32, primary: !this.save, onClick: () => this.newGame() }),
+      new PixelButton('Récords', { w: 140, h: 62, size: 30, onClick: () => this.showRecords() }),
+      new PixelButton('Opciones', { w: 140, h: 62, size: 30, onClick: () => this.showOptions() })
+    );
     let bx = 80;
     for (const b of this.buttons) {
       b.position.set(bx, 520);
-      bx += b.w + 16;
+      bx += b.w + 14;
       this.addChild(b);
+    }
+    if (this.save) {
+      const room = MAPS[this.save.mapId]?.name ?? '';
+      this.addChild(ptxt(`💾 Partida guardada · ${room} · quedan ${fmt(this.save.timeLeft)}`, { size: 22, color: SEK.green, x: 80, y: 590 }));
     }
     this.sel = 0;
     this.focus = new Graphics();
@@ -104,6 +114,10 @@ export class TitleScene extends Container {
 
     this.onKey = (e) => {
       this.onGesture();
+      if (this.panel?.key) {
+        this.panel.key(e);
+        return;
+      }
       if (this.panel) {
         if (this.panel.list) {
           if (e.key === 'Escape') this.closePanel();
@@ -252,25 +266,36 @@ export class TitleScene extends Container {
   }
 
   showOptions() {
-    const label = () => `Sonido y música: ${sfx.muted ? 'NO' : 'SÍ'}`;
-    const c = this.openPanel('OPCIONES', 560, 300, (c, x, y) => {
-      c.list = new MenuList([label()], {
-        width: 480,
-        onPick: () => {
-          sfx.toggle();
-          c.list.items[0].text = label();
-        },
-      });
-      c.list.position.set(x, y + 20);
-      c.addChild(c.list);
+    this.closePanel();
+    sfx.menu();
+    this.panel = new OptionsPanel({ onClose: () => this.closePanel() });
+    this.addChild(this.panel);
+  }
+
+  continueGame() {
+    this.onGesture();
+    this.mgr.goto(EscapeScene, { continue: true });
+  }
+
+  /** Nueva partida: si hay una guardada, pide confirmación antes de borrarla. */
+  newGame() {
+    if (!this.save) return this.start();
+    const c = this.openPanel('¿EMPEZAR DE CERO?', 620, 280, (c, x, y) => {
+      c.addChild(ptxt('Se perderá la partida guardada. ¿Quieres comenzar una nueva misión?', { size: 28, color: 0xd4d4d4, x, y, wrap: 556, lineHeight: 30 }));
+      const yes = new PixelButton('Sí, empezar', { w: 200, h: 50, size: 28, primary: true, onClick: () => {
+        clearGame();
+        this.start();
+      } });
+      yes.position.set(x, y + 110);
+      c.addChild(yes);
     });
-    c.list = c.children.find((ch) => ch instanceof MenuList);
+    return c;
   }
 
   /** Isotipo de SEK formado por partículas pixel que se ensamblan y titilan (como en sek.io). */
   buildParticles() {
     const layer = new Container();
-    layer.position.set(930 - 34 * 6, 400 - 26 * 6 - 10);
+    layer.position.set(930 - 34 * 6, 370 - 26 * 6 - 10);
     this.addChild(layer);
     const cols = [SEK.green, SEK.green, SEK.lime, 0x0a7a45];
     this.parts = [];
