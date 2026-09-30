@@ -3,8 +3,8 @@ import { W, H, C, SEK, PIXEL } from '../theme.js';
 import { txt } from '../ui.js';
 import { tween, ease } from '../tween.js';
 import { sfx } from '../sfx.js';
-import { T, tileTex, propTex, rugTex, doorFrames, monitorFrames, rackLedFrames, bubbleFrames, printerLedFrames, skyTex, cloudTex } from './art.js';
-import { tileTex2, propTex2, hasProp2, cctvFrames, laptopFrames, sparkleFrames } from './art2.js';
+import { T, tileTex, propTex, rugTex, monitorFrames, rackLedFrames, bubbleFrames, printerLedFrames, skyTex, cloudTex } from './art.js';
+import { tileTex2, propTex2, hasProp2, cctvFrames, laptopFrames, sparkleFrames, exitDoorFrames, bottomExitFrames, serverDoorFrames } from './art2.js';
 import { charFrames } from './chars.js';
 import { MAPS, RW, RH } from './maps.js';
 import { rpgWindow, ptxt, DialogBox, MenuList, blocker, WIN_BG } from './ui.js';
@@ -235,6 +235,8 @@ export class EscapeScene extends Container {
     this.cells = new Map();
     this.monitors = {};
     this.alarmGlows = [];
+    this.plants = [];
+    this.steamers = [];
     this.npcs = [];
     this.clockHands = null;
     this.tv = null;
@@ -315,6 +317,13 @@ export class EscapeScene extends Container {
       s.position.set(x, y);
       s.zIndex = p.wall ? 0 : p.solid === false ? (p.y + 1) * T - 30 : (p.y + p.h) * T - 1;
       this.ents.addChild(s);
+      if (p.tex === 'plant') {
+        s.pivot.set(24, tex.height);
+        s.position.set(x + 24, y + tex.height);
+        s.ph = Math.random() * 6;
+        this.plants.push(s);
+      }
+      if (p.tex === 'coffee') this.steamers.push({ x: x + 24, y: y + 42, z: s.zIndex + 1, t: 0 });
       if (!p.noCell) {
         for (let dy = 0; dy < p.h; dy++) {
           for (let dx = 0; dx < p.w; dx++) {
@@ -373,22 +382,44 @@ export class EscapeScene extends Container {
       this.ents.addChild(this.laptop);
     }
 
-    // Puerta corrediza de la sala de servidores
+    // Puertas: se abren solas al acercarte (si no están bloqueadas)
+    this.doors = [];
+    for (const ex of this.map.exits) {
+      const top = ex.y <= 2;
+      const frames = top ? exitDoorFrames() : bottomExitFrames();
+      const sp = new Sprite(frames[0]);
+      sp.position.set(ex.x * T, top ? (ex.y - 1) * T : ex.y * T);
+      sp.zIndex = top ? 0.5 : -1;
+      this.ents.addChild(sp);
+      const led = new Graphics();
+      led.position.set(ex.x * T + 24, top ? (ex.y - 1) * T + 10 : ex.y * T + 44);
+      led.zIndex = sp.zIndex + 0.1;
+      this.ents.addChild(led);
+      if (ex.sign) {
+        // letrero sobre la puerta (o bajo la salida inferior)
+        const txtSign = ptxt(ex.sign, { size: 18, color: SEK.green, anchor: 0.5, spacing: 2 });
+        const w = Math.ceil(txtSign.width) + 14;
+        const plate = new Container();
+        plate.addChild(new Graphics().roundRect(-w / 2, -10, w, 20, 3).fill(0x0a0a0a).stroke({ width: 1, color: SEK.green, alpha: 0.6 }), txtSign);
+        plate.position.set(ex.x * T + 24, top ? (ex.y - 1) * T - 8 : ex.y * T + 30);
+        plate.zIndex = top ? 0.6 : 99990;
+        this.ents.addChild(plate);
+      }
+      this.doors.push({ kind: top ? 'top' : 'bottom', ex, x: ex.x, y: ex.y, sprite: sp, frames, led, open: 0 });
+    }
     for (let y = 0; y < RH; y++) {
       for (let x = 0; x < RW; x++) {
         if (this.grid[y][x] !== 'D') continue;
-        this.door = new AnimatedSprite(doorFrames());
-        this.door.loop = false;
-        this.door.animationSpeed = 0.25;
-        this.door.position.set(x * T, y * T);
-        this.door.zIndex = 1;
-        if (f.doorOpen) this.door.gotoAndStop(3);
-        this.ents.addChild(this.door);
-        this.doorLed = new Graphics();
-        this.doorLed.position.set(x * T - 10, y * T + 16);
-        this.doorLed.zIndex = 2;
-        this.ents.addChild(this.doorLed);
-        this.drawDoorLed();
+        const frames = serverDoorFrames();
+        const sp = new Sprite(frames[0]);
+        sp.position.set(x * T, y * T);
+        sp.zIndex = 1;
+        this.ents.addChild(sp);
+        const led = new Graphics();
+        led.position.set(x * T - 6, y * T + 22);
+        led.zIndex = 2;
+        this.ents.addChild(led);
+        this.doors.push({ kind: 'server', x, y, sprite: sp, frames, led, open: 0 });
       }
     }
 
@@ -421,19 +452,13 @@ export class EscapeScene extends Container {
     this.ents.addChild(this.p.shadow, this.p.sprite);
     this.place(at.x, at.y);
 
-    // Globo de interacción "!"
-    this.bubble = new Container();
-    const b = new Graphics().roundRect(-14, -30, 28, 26, 8).fill(0xffffff).stroke({ width: 2, color: 0x23202a });
-    b.poly([-4, -5, 4, -5, 0, 2]).fill(0xffffff);
-    this.bubble.addChild(b, ptxt('!', { size: 30, color: 0xd11f3a, anchor: 0.5, y: -17 }));
-    this.bubble.zIndex = 99999;
-    this.bubble.visible = false;
-    this.ents.addChild(this.bubble);
-    // Descriptor: nombre de lo que tienes enfrente, junto al "!"
+    // Popup de interacción: "!" y el nombre de lo que tienes enfrente, en una sola tarjeta
     this.tag = new Container();
     this.tag.bg = new Graphics();
-    this.tag.caption = ptxt('', { size: 24, color: SEK.text, anchor: 0.5 });
-    this.tag.addChild(this.tag.bg, this.tag.caption);
+    this.tag.icon = new Container();
+    this.tag.icon.addChild(new Graphics().circle(0, 0, 10).fill(0xd11f3a).stroke({ width: 2, color: 0xffffff }), ptxt('!', { size: 24, color: 0xffffff, anchor: 0.5, y: -1 }));
+    this.tag.caption = ptxt('', { size: 22, color: SEK.text, anchor: [0, 0.5] });
+    this.tag.addChild(this.tag.bg, this.tag.icon, this.tag.caption);
     this.tag.zIndex = 99999;
     this.tag.visible = false;
     this.tag.current = null;
@@ -510,8 +535,31 @@ export class EscapeScene extends Container {
     return initial;
   }
 
-  drawDoorLed() {
-    this.doorLed?.clear().roundRect(0, 0, 8, 12, 2).fill(0x1b1e26).rect(2, 3, 4, 3).fill(this.f.doorOpen ? 0x2bff88 : 0xff3b5c);
+  drawDoorLed() {}
+
+  /** Anima las puertas: se abren al acercarte y se cierran al alejarte. */
+  updateDoors(dt) {
+    const p = this.p;
+    for (const d of this.doors ?? []) {
+      const locked = d.kind === 'server' ? !this.f.doorOpen : d.kind === 'top' && this.exitLocked(d.x, d.y);
+      if (d.kind === 'bottom') {
+        d.sprite.texture = d.frames[Math.floor(this.time * 5) % d.frames.length];
+      } else {
+        const cx = d.x * T + 24;
+        const cy = d.kind === 'top' ? d.y * T + 44 : d.y * T + 30;
+        const near = this.mode !== 'intro' && Math.hypot(p.px - cx, p.py - cy) < T * 1.75;
+        const want = near && !locked ? 1 : 0;
+        if (want && d.open === 0) sfx.slide();
+        d.open = Math.max(0, Math.min(1, d.open + (want ? 1 : -1) * dt * 4.5));
+        d.sprite.texture = d.frames[Math.round(d.open * (d.frames.length - 1))];
+      }
+      // LED: rojo bloqueada, verde disponible (parpadea suave)
+      const col = locked ? 0xff3b5c : 0x2bff88;
+      const a = locked ? 0.6 + Math.sin(this.time * 6) * 0.4 : 1;
+      if (d.kind === 'server') d.led.clear().roundRect(0, 0, 8, 12, 2).fill(0x0b0c0e).rect(2, 3, 4, 4).fill({ color: col, alpha: a });
+      else if (d.kind === 'top') d.led.clear().rect(-14, 0, 28, 2).fill({ color: col, alpha: a });
+      else d.led.clear();
+    }
   }
 
   /** Ubica al agente en una casilla (coordenadas de casilla). */
@@ -565,6 +613,7 @@ export class EscapeScene extends Container {
   /** Nombre visible de lo que hay enfrente (para la etiqueta junto al "!"). */
   targetName(tgt) {
     if (this.grid[tgt.y]?.[tgt.x] === 'D') return NAMES.door;
+    if (tgt.exit) return tgt.exit.label ?? null;
     if (tgt.npc) return NAMES[tgt.npc.id] ?? null;
     const act = this.cells.get(`${tgt.x},${tgt.y}`)?.act;
     return NAMES[act] ?? null;
@@ -581,6 +630,10 @@ export class EscapeScene extends Container {
       const y = Math.floor((cy + dy * reach * T) / T);
       if (x === p.x && y === p.y) continue;
       if (this.grid[y]?.[x] === 'D') return this.f.doorOpen ? null : { x, y };
+      if (this.grid[y]?.[x] === 'X') {
+        const exit = this.map.exits.find((ex) => ex.x === x && ex.y === y);
+        if (exit) return { x, y, exit, prop: { wall: exit.y <= 2 } };
+      }
       const c = this.cells.get(`${x},${y}`);
       if (c?.act) return { x, y, prop: c.prop, npc: c.npc };
     }
@@ -633,15 +686,50 @@ export class EscapeScene extends Container {
     const f = this.f;
     this.syncQuests();
     for (const c of this.objBox.removeChildren()) c.destroy();
-    const active = S.QUEST_ORDER.filter((id) => this.quests.get(id) === 'active')
-      .sort((a, b) => (S.QUESTS[b].main ? 1 : 0) - (S.QUESTS[a].main ? 1 : 0))
-      .slice(0, 4);
-    const lines = [[L('MISIONES', 'QUESTS'), SEK.green], ...active.map((id) => [`${S.QUESTS[id].main ? '◆' : '◇'} ${S.QUESTS[id].title}`, SEK.text])];
-    if (!active.length) lines.push([L('— explora y habla con la gente —', '— explore and talk to people —'), SEK.dim]);
-    lines.forEach(([l, color], i) => {
-      const t = ptxt(l, { size: 24, color, x: 16, y: 8 + i * 26, spacing: i ? 0 : 3 });
-      this.objBox.addChild(new Graphics().rect(10, 8 + i * 26, t.width + 12, 26).fill({ color: SEK.bg, alpha: 0.82 }).rect(10, 8 + i * 26, 3, 26).fill(SEK.green), t);
-    });
+    // Misiones en pantalla: principales y secundarias por separado, con una breve descripción
+    const active = S.QUEST_ORDER.filter((id) => this.quests.get(id) === 'active');
+    const mains = active.filter((id) => S.QUESTS[id].main);
+    const sides = active.filter((id) => !S.QUESTS[id].main).slice(0, 2);
+    const expanded = this.questsExpanded !== false;
+    const PW = 300;
+    const rows = [];
+    let y = 9;
+    const section = (label, color) => {
+      rows.push(ptxt(label, { size: 17, color, x: 20, y, spacing: 2 }));
+      y += 19;
+    };
+    const quest = (id, main) => {
+      const q = S.QUESTS[id];
+      const title = ptxt(`${main ? '◆' : '◇'} ${q.title}`, { size: 20, color: main ? SEK.text : 0xd4d4d4, x: 20, y, wrap: PW - 22 });
+      rows.push(title);
+      y += title.height;
+      if (expanded) {
+        const desc = ptxt(q.desc, { size: 17, color: SEK.dim, x: 34, y, wrap: PW - 40 });
+        rows.push(desc);
+        y += desc.height;
+      }
+      y += 4;
+    };
+    if (mains.length) {
+      section(mains.length > 1 ? L('MISIONES PRINCIPALES', 'MAIN QUESTS') : L('MISIÓN PRINCIPAL', 'MAIN QUEST'), SEK.green);
+      mains.forEach((id) => quest(id, true));
+    }
+    if (sides.length) {
+      if (mains.length) {
+        rows.push(new Graphics().rect(22, y, PW - 30, 1).fill({ color: 0xffffff, alpha: 0.12 }));
+        y += 8;
+      }
+      section(L('SECUNDARIAS', 'SIDE QUESTS'), 0xffc83d);
+      sides.forEach((id) => quest(id, false));
+    }
+    if (!active.length) {
+      section(L('MISIONES', 'QUESTS'), SEK.green);
+      rows.push(ptxt(L('— explora y habla con la gente —', '— explore and talk to people —'), { size: 20, color: SEK.dim, x: 22, y }));
+      y += 26;
+    }
+    const panelBg = new Graphics().roundRect(10, 6, PW, y, 6).fill({ color: SEK.bg, alpha: 0.72 }).rect(10, 12, 2, y - 12).fill(SEK.green);
+    this.objBox.addChild(panelBg, ...rows);
+    this.objBox.panelH = y + 6;
 
     for (const c of this.hintBox.removeChildren()) c.destroy();
     if (this.hintTimer > 0) {
@@ -972,6 +1060,10 @@ export class EscapeScene extends Container {
     const t = this.frontTarget();
     if (!t) return;
     if (this.grid[t.y][t.x] === 'D') return this.act('door');
+    if (t.exit) {
+      if (this.exitLocked(t.x, t.y)) return this.warnExit();
+      return this.travel(t.exit);
+    }
     const c = this.cells.get(`${t.x},${t.y}`);
     if (c.npc) {
       const opposite = { up: 'down', down: 'up', left: 'right', right: 'left' }[this.p.dir];
@@ -1276,8 +1368,6 @@ export class EscapeScene extends Container {
     if (!f.hasCard) return this.say(L('Sala de servidores. El lector de tarjetas dice: ACCESO RESTRINGIDO.', 'Server room. The card reader says: RESTRICTED ACCESS.'));
     f.doorOpen = true;
     sfx.door();
-    this.door.gotoAndPlay(0);
-    this.drawDoorLed();
     this.refreshHud();
     return this.say(L('Acercas la tarjeta al lector... ¡Clic! La puerta de la sala de servidores se abre.', 'You hold the card to the reader... Click! The server room door opens.'));
   }
@@ -1699,6 +1789,22 @@ export class EscapeScene extends Container {
   }
 
   animate(dt) {
+    this.updateDoors(dt);
+    // panel de misiones: se contrae al caminar y muestra las descripciones al detenerte
+    if (this.p) {
+      this.idleT = this.p.moving ? 0 : (this.idleT ?? 0) + dt;
+      const want = this.idleT > 0.9 || this.mode !== 'explore';
+      if (want !== (this.questsExpanded !== false)) {
+        this.questsExpanded = want;
+        this.refreshHud();
+      }
+    }
+    // el panel de misiones se vuelve transparente si el agente pasa por detrás
+    if (this.objBox && this.p) {
+      const sx = OX + this.p.px;
+      const behind = sx < 10 + 300 + 20 && this.p.py - 40 < (this.objBox.panelH ?? 0);
+      this.objBox.alpha += ((behind ? 0.25 : 1) - this.objBox.alpha) * Math.min(1, dt * 8);
+    }
     const t = this.time;
     this.updateAudio();
     if (this.hintTimer > 0) {
@@ -1760,6 +1866,38 @@ export class EscapeScene extends Container {
         n.dir = n.dir === 'left' ? 'down' : 'left';
         n.sprite.texture = n.frames[n.dir][1];
       }
+      if (!n.seated) n.sprite.scale.y = 1 + Math.sin(this.time * 2.2 + n.x) * 0.015; // respiración
+      if (n.id !== 'camila' && !n.seated && !n.talking) {
+        n.baseDir ??= n.dir;
+        n.lookT = (n.lookT ?? 2 + Math.random() * 3) - dt;
+        if (n.lookT <= 0) {
+          // mira a un lado un momento y vuelve a su posición
+          const around = { down: ['left', 'right'], up: ['left', 'right'], left: ['down', 'up'], right: ['down', 'up'] }[n.baseDir];
+          const looking = n.dir !== n.baseDir;
+          n.dir = looking ? n.baseDir : around[Math.floor(Math.random() * 2)];
+          n.sprite.texture = n.frames[n.dir][1];
+          n.lookT = looking ? 3 + Math.random() * 4 : 0.9 + Math.random() * 0.8;
+        }
+        if (n.id === 'marco') {
+          // impaciente: da saltitos y mira hacia la puerta
+          const hop = Math.max(0, Math.sin(this.time * 9)) * (Math.sin(this.time * 0.9) > 0.7 ? 3 : 0);
+          n.sprite.y -= hop;
+        }
+      }
+    }
+    // plantas que se mecen y vapor de la cafetera
+    for (const pl of this.plants ?? []) pl.skew.x = Math.sin(t * 1.3 + pl.ph) * 0.035;
+    for (const st of this.steamers ?? []) {
+      st.t -= dt;
+      if (st.t <= 0) {
+        st.t = 0.35 + Math.random() * 0.3;
+        const g = new Graphics().circle(0, 0, 3).fill({ color: 0xffffff, alpha: 0.28 });
+        g.position.set(st.x + (Math.random() - 0.5) * 4, st.y);
+        g.zIndex = st.z;
+        this.ents.addChild(g);
+        tween(g, { y: st.y - 26, x: g.x + (Math.random() - 0.5) * 10, alpha: 0 }, { dur: 1300 }).then(() => !g.destroyed && g.destroy());
+        tween(g.scale, { x: 2, y: 2 }, { dur: 1300, owner: g });
+      }
     }
     if (this.ringer) {
       // teléfono de recepción sonando: vibra, muestra una nota y suena (solo explorando)
@@ -1773,32 +1911,40 @@ export class EscapeScene extends Container {
     }
     if (!this.p.moving) this.p.sprite.scale.y = 1 + (Math.sin(t * 2.5) > 0.7 ? 0.02 : 0);
     const tgt = this.mode === 'explore' && !this.stack.length ? this.frontTarget() : null;
-    this.bubble.visible = !!tgt;
-    const name = tgt ? this.targetName(tgt) : null;
-    this.tag.visible = !!name;
+    this.tag.visible = !!tgt;
     if (tgt) {
-      const top = tgt.prop?.wall ? tgt.y * T + 6 : tgt.npc ? tgt.y * T - 26 : tgt.y * T - 18;
-      const bob = Math.sin(t * 6) * 3;
-      this.bubble.position.set(tgt.x * T + 24, top + bob);
-      if (name) {
-        if (this.tag.current !== name) {
-          // nuevo objetivo: redibuja la etiqueta con un pequeño "pop"
-          this.tag.current = name;
-          this.tag.caption.text = name;
-          const w = Math.ceil(this.tag.caption.width) + 24;
-          this.tag.bg.clear().roundRect(-w / 2, -16, w, 32, 6).fill({ color: 0x0a0a0a, alpha: 0.9 }).stroke({ width: 2, color: SEK.green });
-          this.tag.bg.poly([-6, 16, 6, 16, 0, 22]).fill(SEK.green);
-          this.tag.w = w;
-          this.tag.scale.set(0.7);
-          tween(this.tag.scale, { x: 1, y: 1 }, { dur: 180, fn: ease.outBack, owner: this.tag });
-          sfx.hover();
-        }
-        // sobre el "!", sin salirse de la sala
-        const half = this.tag.w / 2;
-        const tx = Math.max(half + 4, Math.min(RW * T - half - 4, tgt.x * T + 24));
-        const ty = top - 50 < 20 ? top + 44 : top - 50;
-        this.tag.position.set(tx, ty + bob);
+      const name = this.targetName(tgt) ?? '';
+      const top = tgt.prop?.wall ? tgt.y * T + 10 : tgt.npc ? tgt.y * T - 22 : tgt.y * T - 14;
+      const bob = Math.round(Math.sin(t * 5) * 2);
+      const key = `${tgt.x},${tgt.y}:${name}`;
+      if (this.tag.current !== key) {
+        // nuevo objetivo: redibuja la tarjeta con un pequeño "pop"
+        this.tag.current = key;
+        this.tag.caption.text = name;
+        this.tag.caption.visible = !!name;
+        const w = name ? Math.ceil(this.tag.caption.width) + 46 : 30;
+        this.tag.w = w;
+        this.tag.icon.position.set(-w / 2 + 15, -20);
+        this.tag.caption.position.set(-w / 2 + 31, -21);
+        this.tag.scale.set(0.6);
+        this.tag.alpha = 0;
+        tween(this.tag.scale, { x: 1, y: 1 }, { dur: 200, fn: ease.outBack, owner: this.tag });
+        tween(this.tag, { alpha: 1 }, { dur: 120 });
+        sfx.hover();
       }
+      // centrada sobre el objetivo, sin salirse de la sala (la punta sigue apuntando al objetivo)
+      const half = this.tag.w / 2;
+      const ax = tgt.x * T + 24;
+      const tx = Math.max(half + 4, Math.min(RW * T - half - 4, ax));
+      this.tag.bg
+        .clear()
+        .roundRect(-half, -36, this.tag.w, 32, 8)
+        .fill({ color: 0x0a0a0a, alpha: 0.92 })
+        .stroke({ width: 2, color: SEK.green })
+        .poly([ax - tx - 6, -5, ax - tx + 6, -5, ax - tx, 3])
+        .fill(SEK.green);
+      this.tag.icon.scale.set(1 + Math.max(0, Math.sin(t * 6)) * 0.12);
+      this.tag.position.set(tx, top + bob);
     } else this.tag.current = null;
   }
 
@@ -1877,6 +2023,16 @@ export class EscapeScene extends Container {
     }
   }
 
+  /** Nubecita de polvo en los pies (al correr). */
+  puff(x, y) {
+    const g = new Graphics().circle(0, 0, 4).fill({ color: 0xd4d4d4, alpha: 0.35 });
+    g.position.set(x + (Math.random() - 0.5) * 6, y);
+    g.zIndex = y - 3;
+    this.ents.addChild(g);
+    tween(g, { alpha: 0, y: y - 8 }, { dur: 420 }).then(() => !g.destroyed && g.destroy());
+    tween(g.scale, { x: 2.2, y: 1.6 }, { dur: 420, owner: g });
+  }
+
   /** Movimiento libre en 8 direcciones con aceleración suave y colisión contra la sala. */
   move(dt) {
     const p = this.p;
@@ -1916,6 +2072,13 @@ export class EscapeScene extends Container {
     p.y = Math.floor((p.py - 6) / T);
 
     // animación de caminata según la distancia recorrida (y pasos con sonido)
+    if (p.moving && running) {
+      p.dustT = (p.dustT ?? 0) - dt;
+      if (p.dustT <= 0) {
+        p.dustT = 0.09;
+        this.puff(p.px - Math.sign(p.vx) * 8, p.py - 2);
+      }
+    }
     if (p.moving) {
       p.walk += moved;
       const stride = Math.floor(p.walk / (T * 0.45));

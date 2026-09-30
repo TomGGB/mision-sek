@@ -6,6 +6,36 @@ import { makeTex } from './pixel.js';
  */
 const OUT = '#2b1f27';
 
+/** Oscurece un color (para contornos internos suaves entre piezas del mismo personaje). */
+function shade(c, k = 0.68) {
+  if (!c || c[0] !== '#') return OUT;
+  const n = parseInt(c.slice(1), 16);
+  const ch = (v, t) => Math.max(0, Math.min(255, Math.round(v * k + t)));
+  const r = ch((n >> 16) & 255, 6);
+  const g = ch((n >> 8) & 255, 0);
+  const b = ch(n & 255, 10);
+  return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
+}
+
+/**
+ * Contorno exterior único: pinta de OUT los píxeles transparentes que tocan la silueta.
+ * Así el personaje se ve como una sola pieza, sin "costuras" negras entre pelo, cara y ropa.
+ */
+function silhouetteOutline(ctx, w, h) {
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 140;
+  const edge = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) edge.push((y * w + x) * 4);
+  for (const i of edge) {
+    d[i] = 0x2b;
+    d[i + 1] = 0x1f;
+    d[i + 2] = 0x27;
+    d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 export const LOOKS = {
   agent: {
     hair: '#6b4128', hairDark: '#462a19', hairLight: '#94613d', skin: '#f7d2ae', skinDark: '#e0ad86',
@@ -60,13 +90,14 @@ function drawChar(P, L, dir, frame) {
     }
   };
   const EO = (c, cx, cy, rx, ry) => {
-    E(OUT, cx, cy, rx + 1, ry + 1);
+    E(shade(c), cx, cy, rx + 1, ry + 1);
     E(c, cx, cy, rx, ry);
   };
   const RB = (c, x, y, w, h) => {
-    // rectángulo redondeado con contorno
-    R(OUT, x, y - 1, w, h + 2);
-    R(OUT, x - 1, y, w + 2, h);
+    // rectángulo redondeado con un contorno suave de su propio color
+    const o = shade(c);
+    R(o, x, y - 1, w, h + 2);
+    R(o, x - 1, y, w + 2, h);
     R(c, x, y, w, h);
   };
 
@@ -162,12 +193,12 @@ function drawChar(P, L, dir, frame) {
 
   if (dir === 'down') {
     // casquete + flequillo (deja la cara despejada)
-    E(OUT, 24, cy - 5, 14, 8);
+    E(shade(L.hair), 24, cy - 5, 14, 8);
     E(L.hair, 24, cy - 5, 13, 7);
     R(L.hair, 11, cy - 4, 3, 12); // mechones laterales
     R(L.hair, 34, cy - 4, 3, 12);
-    R(OUT, 10, cy - 3, 1, 11);
-    R(OUT, 37, cy - 3, 1, 11);
+    R(shade(L.hair), 10, cy - 3, 1, 11);
+    R(shade(L.hair), 37, cy - 3, 1, 11);
     for (const [x, w, h] of [[13, 5, 3], [18, 4, 2], [22, 5, 4], [27, 4, 2], [31, 5, 3]]) R(L.hair, x, cy + 1, w, h);
     R(L.hairDark, 21, cy + 1, 1, 3);
     R(L.hairDark, 27, cy + 1, 1, 2);
@@ -186,20 +217,20 @@ function drawChar(P, L, dir, frame) {
     R('#f4a3a3', 32, cy + 10, 3, 1);
     R('#b55e55', 23, cy + 11, 3, 1);
   } else if (dir === 'up') {
-    E(OUT, 24, cy, 14, 13);
+    E(shade(L.hair), 24, cy, 14, 13);
     E(L.hair, 24, cy, 13, 12);
     R(L.hairLight, 17, cy - 8, 12, 2);
     R(L.hairLight, 15, cy - 6, 3, 3);
     R(L.hairDark, 13, cy + 7, 22, 2);
     if (L.long) {
-      RB(L.hair, 13, cy + 8, 22, 6);
+      R(L.hair, 13, cy + 8, 22, 6);
       R(L.hairDark, 13, cy + 12, 22, 2);
     }
   } else {
     // perfil mirando a la derecha
-    E(OUT, 22, cy - 5, 13, 8);
+    E(shade(L.hair), 22, cy - 5, 13, 8);
     E(L.hair, 22, cy - 5, 12, 7);
-    RB(L.hair, 11, cy - 4, 9, 13);
+    R(L.hair, 11, cy - 4, 9, 13);
     R(L.hair, 27, cy + 0, 8, 3);
     R(L.hair, 32, cy + 1, 3, 4);
     R(L.hairLight, 16, cy - 10, 10, 2);
@@ -271,20 +302,20 @@ function drawChar(P, L, dir, frame) {
   if (L.mustache && dir === 'down') R(L.hairDark, 20, cy + 10, 8, 2);
   if (L.cap) {
     if (dir === 'up') {
-      E(OUT, 24, cy - 6, 14, 8);
+      E(shade(L.cap), 24, cy - 6, 14, 8);
       E(L.cap, 24, cy - 6, 13, 7);
       R(L.capDark, 13, cy - 1, 22, 2);
     } else if (dir === 'down') {
-      E(OUT, 24, cy - 6, 14, 7);
+      E(shade(L.cap), 24, cy - 6, 14, 7);
       E(L.cap, 24, cy - 6, 13, 6);
-      R(OUT, 12, cy - 1, 24, 4);
+      R(shade(L.capDark), 12, cy - 1, 24, 4);
       R(L.capDark, 13, cy - 1, 22, 3);
       R('rgba(255,255,255,0.25)', 18, cy - 10, 8, 2);
       if (L.capBadge) R(L.capBadge, 22, cy - 7, 4, 4);
     } else {
-      E(OUT, 22, cy - 6, 13, 7);
+      E(shade(L.cap), 22, cy - 6, 13, 7);
       E(L.cap, 22, cy - 6, 12, 6);
-      R(OUT, 22, cy - 1, 16, 4);
+      R(shade(L.capDark), 22, cy - 1, 16, 4);
       R(L.capDark, 23, cy - 1, 14, 3);
       if (L.capBadge) R(L.capBadge, 24, cy - 7, 4, 4);
     }
@@ -296,7 +327,12 @@ export function charFrames(id) {
   const L = LOOKS[id];
   const out = {};
   for (const dir of ['down', 'up', 'left', 'right']) {
-    out[dir] = [0, 1, 2].map((f) => makeTex(`char:${id}:${dir}:${f}`, 48, 48, (P) => drawChar(P, L, dir, f)));
+    out[dir] = [0, 1, 2].map((f) =>
+      makeTex(`char2:${id}:${dir}:${f}`, 48, 48, (P, ctx) => {
+        drawChar(P, L, dir, f);
+        silhouetteOutline(ctx, 48, 48);
+      }),
+    );
   }
   return out;
 }

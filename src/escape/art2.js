@@ -351,3 +351,86 @@ export const sparkleFrames = () =>
     P('#ffffff', 34, 14 - s, 1, s * 2 + 1);
     P('#ffffff', 34 - s, 14, s * 2 + 1, 1);
   });
+
+// ─────────── Puertas animadas ───────────
+
+/** Puerta corrediza de vidrio empotrada en el muro superior (48×96, 6 cuadros: 0 cerrada → 5 abierta). */
+export const exitDoorFrames = () =>
+  makeFrames('exitDoor', 48, 96, 6, (P, i) => {
+    const open = i / 5;
+    P('#0b0c0e', 0, 0, 48, 96);
+    P('#23262b', 1, 1, 46, 95);
+    P('#31353c', 1, 1, 46, 2);
+    // dintel (el letrero y el LED se dibujan encima)
+    P('#0e0f11', 3, 3, 42, 14);
+    P('#1a1c20', 3, 15, 42, 2);
+    // interior iluminado que aparece al abrir
+    P('#07140e', 4, 18, 40, 76);
+    P('#0d2a1c', 4, 70, 40, 24);
+    P('#14432d', 4, 86, 40, 8);
+    P('rgba(100,255,124,0.10)', 10, 18, 28, 76);
+    // hojas de vidrio que se esconden en los costados
+    const w = Math.round(20 * (1 - open));
+    for (const side of [0, 1]) {
+      if (w <= 0) continue;
+      const x = side ? 44 - w : 4;
+      P('#2e3238', x, 18, w, 76);
+      P('rgba(150,215,190,0.45)', x + 1, 20, Math.max(0, w - 2), 72);
+      P('rgba(255,255,255,0.30)', x + 3, 24, Math.min(3, Math.max(0, w - 4)), 30);
+      const hx = side ? x + 1 : x + w - 3;
+      if (w > 4) P('#c9ced6', hx, 52, 2, 12);
+    }
+    // marcos laterales y umbral
+    P('#3a3f47', 2, 17, 2, 79);
+    P('#3a3f47', 44, 17, 2, 79);
+    P('#1a1c20', 3, 93, 42, 3);
+  });
+
+/** Salida por el borde inferior: umbral con flechas que se animan (48×48, 4 cuadros). */
+export const bottomExitFrames = () =>
+  makeFrames('bottomExit', 48, 48, 4, (P, i) => {
+    P('#0b0c0e', 0, 0, 48, 48);
+    P('#1d2024', 3, 0, 42, 48);
+    P('#262a30', 5, 0, 38, 46);
+    P('#3a3f47', 3, 0, 2, 48);
+    P('#3a3f47', 43, 0, 2, 48);
+    P('rgba(0,231,124,0.10)', 5, 0, 38, 46);
+    for (let k = 0; k < 3; k++) {
+      const a = (k + 4 - i) % 4 === 0 ? '#64ff7c' : k === (3 - i) % 3 ? '#00b060' : '#0f3d27';
+      const y = 6 + k * 13;
+      for (let d = 0; d < 7; d++) {
+        P(a, 10 + d * 2, y + d, 3, 3);
+        P(a, 35 - d * 2, y + d, 3, 3);
+      }
+    }
+  });
+
+/** Puerta de la sala de servidores (en el tabique): hojas metálicas que se deslizan (48×48, 6 cuadros). */
+export const serverDoorFrames = () =>
+  makeFrames('serverDoor', 48, 48, 6, (P, i) => {
+    const open = i / 5;
+    P('#0b0c0e', 0, 0, 48, 48);
+    P('#23262b', 0, 0, 48, 48);
+    P('#07140e', 6, 2, 36, 44);
+    P('#0d2a1c', 6, 30, 36, 16);
+    P('rgba(100,255,124,0.12)', 6, 2, 36, 44);
+    const h = Math.round(22 * (1 - open));
+    if (h > 0) {
+      // hoja superior e inferior
+      P('#2e3238', 6, 2, 36, h);
+      P('#3a3f47', 6, 2, 36, 2);
+      P('#2e3238', 6, 46 - h, 36, h);
+      P('#1a1c20', 6, 44, 36, 2);
+      if (h > 6) {
+        P('rgba(150,215,190,0.35)', 16, Math.max(4, h - 12), 16, 6); // mirilla
+        P('#00e77c', 6, h - 2, 36, 2); // franja de luz
+        P('#00e77c', 6, 46 - h, 36, 2);
+      }
+      if (i === 0) {
+        for (let x = 8; x < 40; x += 8) P('#ffc83d', x, 22, 4, 4);
+        for (let x = 12; x < 40; x += 8) P('#1a1c20', x, 22, 4, 4);
+      }
+    }
+    P('#3a3f47', 4, 0, 2, 48);
+    P('#3a3f47', 42, 0, 2, 48);
+  });

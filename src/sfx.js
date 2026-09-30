@@ -100,6 +100,11 @@ export const sfx = {
     for (let k = 0; k < 4; k++) tone(k % 2 ? 1320 : 1560, 0.06, 'square', 0.025, 0, k * 0.08);
   },
   tick: () => tone(1800, 0.03, 'square', 0.02),
+  /** Puerta corrediza automática: soplido neumático suave. */
+  slide: () => {
+    noise(0.28, 0.02, 'bandpass', 700);
+    tone(320, 0.18, 'sine', 0.018, 120, 0.02);
+  },
   door: () => {
     tone(200, 0.15, 'square', 0.04, 150);
     tone(500, 0.1, 'triangle', 0.05, 0, 0.15);

@@ -28,14 +28,13 @@ export const MAPS = {
       g[2][19] = 'X';
       return g;
     },
-    exits: [{ x: 19, y: 2, to: 'office', at: { x: 13, y: 13, dir: 'up' }, req: 'act1' }],
+    exits: [{ x: 19, y: 2, to: 'office', at: { x: 13, y: 13, dir: 'up' }, req: 'act1', sign: L('OFICINA', 'OFFICE'), label: L('Puerta a la oficina', 'Door to the office') }],
     props: [
       // Muro: afiche, logo, cámaras detrás del mesón (las mira Luis), acceso a la oficina y Wi-Fi
       { tex: 'posterRed', x: 7, y: 2, w: 1, h: 1, act: 'lobbyPoster', wall: true },
       { tex: 'logoWall', x: 10, y: 1, w: 4, h: 2, act: 'logo', wall: true },
       { tex: 'cctv', x: 14, y: 1, w: 2, h: 2, act: 'cctv', wall: true, anim: 'cctv' },
       { tex: 'poster', x: 17, y: 2, w: 1, h: 1, act: 'poster', wall: true },
-      { tex: 'wallDoor', x: 19, y: 1, w: 1, h: 2, wall: true, noCell: true },
       { tex: 'wifiSign', x: 21, y: 2, w: 1, h: 1, act: 'wifiSign', wall: true },
       // Mesón de recepción frente a la entrada, con la silla de Luis detrás
       { tex: 'chair', x: 12, y: 4, w: 1, h: 1 },
@@ -82,12 +81,12 @@ export const MAPS = {
       }
       g[6][16] = 'D';
       g[14][13] = 'X';
-      g[14][3] = 'X';
+      g[2][8] = 'X'; // puerta a Gerencia en el muro, entre la pizarra y el calendario
       return g;
     },
     exits: [
-      { x: 13, y: 14, to: 'lobby', at: { x: 19, y: 3, dir: 'down' } },
-      { x: 3, y: 14, to: 'gerencia', at: { x: 3, y: 3, dir: 'down' } },
+      { x: 13, y: 14, to: 'lobby', at: { x: 19, y: 3, dir: 'down' }, sign: L('RECEPCIÓN', 'RECEPTION'), label: L('Salida a recepción', 'Exit to reception') },
+      { x: 8, y: 2, to: 'gerencia', at: { x: 3, y: 3, dir: 'down' }, sign: L('GERENCIA', 'MANAGEMENT'), label: L('Puerta a Gerencia', 'Door to Management') },
     ],
     props: [
       // Muro de la oficina
@@ -181,10 +180,9 @@ export const MAPS = {
       g[2][3] = 'X';
       return g;
     },
-    exits: [{ x: 3, y: 2, to: 'office', at: { x: 3, y: 13, dir: 'up' } }],
+    exits: [{ x: 3, y: 2, to: 'office', at: { x: 8, y: 3, dir: 'down' }, sign: L('OFICINA', 'OFFICE'), label: L('Puerta a la oficina', 'Door to the office') }],
     props: [
       // Muro: acceso, estantería, pantalla de videollamadas, diplomas y pizarra
-      { tex: 'wallDoor', x: 3, y: 1, w: 1, h: 2, wall: true, noCell: true },
       { tex: 'bookshelf', x: 5, y: 1, w: 2, h: 2, act: 'books', wall: true },
       { tex: 'alarmLamp', x: 8, y: 2, w: 1, h: 1, act: 'alarm', wall: true, alarm: true },
       { tex: 'tvWall', x: 10, y: 1, w: 4, h: 2, act: 'tv', wall: true, tv: true },

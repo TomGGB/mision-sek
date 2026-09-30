@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
 import { W, H, C, PIXEL } from '../theme.js';
 import { SEK } from '../theme.js';
 import { txt } from '../ui.js';
@@ -6,6 +6,7 @@ import { tween } from '../tween.js';
 import { sfx } from '../sfx.js';
 import { rpgWindow, ptxt, blocker, PixelButton } from './ui.js';
 import { L } from '../i18n.js';
+import { callBgTex, carlosTex, carlosEyes, carlosMouth, selfViewTex } from './portraits.js';
 
 const INK = 0x1b1e26;
 const clear = (c) => c.removeChildren().forEach((x) => x.destroy({ children: true }));
@@ -463,66 +464,132 @@ export class VideoCall extends Container {
   constructor() {
     super();
     this.time = 0;
+    this.nextBlink = 6; // un deepfake casi no parpadea
     this.addChild(blocker(0.6));
-    this.frame = new Graphics().roundRect(190, 30, 900, 470, 14).fill(0x15171d).stroke({ width: 4, color: 0x3a3e4a });
-    this.addChild(this.frame);
-    this.face = new Graphics();
-    this.addChild(this.face);
-    this.glitch = new Graphics();
-    this.addChild(this.glitch);
-    this.addChild(new Graphics().roundRect(210, 440, 420, 44, 6).fill({ color: 0x000000, alpha: 0.6 }));
-    this.addChild(ptxt(L('Carlos Méndez · Gerente General', 'Carlos Méndez · General Manager'), { size: 30, x: 226, y: 446 }));
-    this.net = ptxt(L('● conexión inestable', '● unstable connection'), { size: 26, color: 0xffc83d, x: 880, y: 50 });
-    this.addChild(this.net);
-    this.talking = true;
-  }
-
-  drawFace() {
-    const g = this.face.clear();
-    const t = this.time;
-    const cx = 640 + Math.sin(t * 0.8) * 4;
-    g.rect(210, 50, 860, 430).fill(0x3d5a78); // oficina de fondo
-    g.rect(210, 50, 860, 140).fill(0x4d6c8c);
-    for (let k = 0; k < 6; k++) g.rect(240 + k * 140, 80, 90, 80).fill(0x6f93b8);
-    g.rect(cx - 150, 360, 300, 140).fill(0x23262f); // traje
-    g.poly([cx - 40, 360, cx + 40, 360, cx, 430]).fill(0xf5f7fa);
-    g.poly([cx - 10, 368, cx + 10, 368, cx + 6, 430, cx - 6, 430]).fill(0xb3182f);
-    g.ellipse(cx, 250, 95, 118).fill(0xe8b996); // cara
-    g.ellipse(cx, 160, 100, 50).fill(0x5b5f6a); // pelo
-    const blink = Math.sin(t * 2.3) > 0.96;
-    for (const dx of [-38, 38]) {
-      if (blink) g.rect(cx + dx - 16, 238, 32, 4).fill(0x23202a);
-      else g.ellipse(cx + dx, 240, 15, 10).fill(0xffffff).circle(cx + dx + 2, 241, 6).fill(0x3b2a20);
-      g.rect(cx + dx - 18, 218, 36, 5).fill(0x4a4d56);
+    // Ventana de la app de videollamadas
+    const X = 190;
+    const Y = 26;
+    const win = new Graphics().roundRect(X, Y, 900, 484, 12).fill(0x0f1114).stroke({ width: 2, color: 0x2a2e36 });
+    win.rect(X, Y + 12, 900, 30).fill(0x16191e).roundRect(X, Y, 900, 30, 12).fill(0x16191e);
+    this.addChild(win);
+    this.addChild(ptxt('SEK Meet', { size: 24, color: SEK.green, x: X + 18, y: Y + 6, spacing: 1 }));
+    this.addChild(ptxt(L('Llamada urgente · Gerencia', 'Urgent call · Management'), { size: 22, color: 0xa3a3a3, x: X + 120, y: Y + 8 }));
+    this.clock = ptxt('00:00', { size: 22, color: 0xa3a3a3, anchor: [1, 0], x: X + 880, y: Y + 8 });
+    this.addChild(this.clock);
+    // Video: fondo, busto con ojos/boca animados y artefactos
+    this.video = new Container();
+    this.video.position.set(X + 10, Y + 40);
+    const mask = new Graphics().rect(0, 0, 880, 380).fill(0xffffff);
+    this.video.addChild(mask);
+    this.video.mask = mask;
+    const bg = new Sprite(callBgTex());
+    bg.scale.set(4);
+    this.video.addChild(bg);
+    this.head = new Container();
+    this.head.position.set(440 - 144, 380 - 280 + 12);
+    const bust = new Sprite(carlosTex());
+    this.eyes = new Sprite(carlosEyes()[0]);
+    this.mouth = new Sprite(carlosMouth()[0]);
+    for (const s of [bust, this.eyes, this.mouth]) s.scale.set(4);
+    // "máscara" desplazada: los bordes de la cara del deepfake a veces no calzan
+    this.ghostR = new Sprite(carlosTex());
+    this.ghostC = new Sprite(carlosTex());
+    for (const [g, tint] of [[this.ghostR, 0xff3060], [this.ghostC, 0x30e0ff]]) {
+      g.scale.set(4);
+      g.tint = tint;
+      g.alpha = 0;
+      g.blendMode = 'add';
     }
-    g.poly([cx - 8, 255, cx + 8, 255, cx + 12, 290, cx - 12, 290]).fill(0xd49f7c);
-    const open = this.talking ? Math.abs(Math.sin(t * 11)) * 14 : 2;
-    g.ellipse(cx, 318, 30, 4 + open * 0.8).fill(0x6b2a2a);
+    this.head.addChild(this.ghostR, this.ghostC, bust, this.eyes, this.mouth);
+    this.video.addChild(this.head);
+    this.blocks = new Graphics(); // compresión en bloques
+    this.video.addChild(this.blocks);
+    this.scan = new Graphics();
+    for (let y = 0; y < 380; y += 4) this.scan.rect(0, y, 880, 1).fill({ color: 0x000000, alpha: 0.12 });
+    this.video.addChild(this.scan);
+    this.addChild(this.video);
+    // Nombre del participante y barras de audio
+    this.addChild(new Graphics().roundRect(X + 22, Y + 372, 420, 38, 6).fill({ color: 0x000000, alpha: 0.6 }));
+    this.addChild(ptxt(L('Carlos Méndez · Gerente General', 'Carlos Méndez · General Manager'), { size: 26, x: X + 62, y: Y + 377 }));
+    this.bars = new Graphics();
+    this.bars.position.set(X + 34, Y + 380);
+    this.addChild(this.bars);
+    // Conexión inestable
+    this.net = ptxt(L('● conexión inestable', '● unstable connection'), { size: 24, color: 0xffc83d, anchor: [1, 0], x: X + 872, y: Y + 50 });
+    this.addChild(new Graphics().roundRect(X + 660, Y + 46, 222, 32, 6).fill({ color: 0x000000, alpha: 0.55 }), this.net);
+    // Cámara propia (Joaquín)
+    const self = new Container();
+    self.position.set(X + 716, Y + 290);
+    const sv = new Sprite(selfViewTex());
+    sv.scale.set(4);
+    self.addChild(new Graphics().roundRect(-3, -3, 166, 102, 6).fill(0x2a2e36), sv, new Graphics().rect(0, 76, 160, 20).fill({ color: 0x000000, alpha: 0.55 }));
+    self.addChild(ptxt(L('Joaquín (tú)', 'Joaquín (you)'), { size: 20, x: 8, y: 76 }));
+    this.addChild(self);
+    // Barra de controles
+    const bar = new Graphics();
+    const by = Y + 450;
+    for (const [dx, col] of [[-120, 0x2a2e36], [-60, 0x2a2e36], [0, 0x2a2e36], [70, 0xd11f3a]]) bar.circle(640 + dx, by, 20).fill(col);
+    bar.rect(640 - 126, by - 8, 12, 14).fill(0xd4d4d4).rect(640 - 123, by + 7, 6, 4).fill(0xd4d4d4); // micrófono
+    bar.rect(640 - 70, by - 7, 16, 14).fill(0xd4d4d4).poly([640 - 54, by - 3, 640 - 46, by - 8, 640 - 46, by + 8, 640 - 54, by + 3]).fill(0xd4d4d4); // cámara
+    bar.rect(640 - 9, by - 8, 18, 13).stroke({ width: 2, color: 0xd4d4d4 }).rect(640 - 2, by + 5, 4, 4).fill(0xd4d4d4); // compartir
+    bar.roundRect(640 + 58, by - 4, 24, 8, 3).fill(0xffffff); // colgar
+    this.addChild(bar);
+    this.talking = true;
   }
 
   update(dt) {
     this.time += dt;
-    this.drawFace();
-    // fallos típicos de un deepfake: bandas desplazadas y desfase de color
-    const gl = this.glitch.clear();
-    if (Math.random() < 0.08) {
-      const y = 60 + Math.random() * 400;
-      gl.rect(210 + Math.random() * 40, y, 860, 6 + Math.random() * 14).fill({ color: Math.random() < 0.5 ? 0xff00ff : 0x00ffff, alpha: 0.35 });
-      this.face.x = (Math.random() - 0.5) * 10;
-    } else this.face.x = 0;
-    this.net.alpha = 0.5 + Math.sin(this.time * 6) * 0.5;
+    const t = this.time;
+    const s = Math.floor(t);
+    this.clock.text = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    // leve vaivén de la cabeza
+    this.head.x = 440 - 144 + Math.round(Math.sin(t * 0.7) * 2) * 4;
+    this.head.y = 380 - 280 + 12 + Math.round(Math.sin(t * 0.45) * 1) * 4;
+    // boca (a veces desfasada de la voz) y parpadeo muy escaso
+    const speaking = this.talking && Math.sin(t * 1.3) > -0.6;
+    this.mouth.texture = carlosMouth()[speaking ? Math.floor(t * 9 + Math.sin(t * 3) * 2) % 3 : 0];
+    this.nextBlink -= dt;
+    this.eyes.texture = carlosEyes()[this.nextBlink < 0.12 && this.nextBlink > 0 ? 1 : 0];
+    if (this.nextBlink <= 0) this.nextBlink = 5 + Math.random() * 5;
+    // barras de audio
+    const b = this.bars.clear();
+    for (let k = 0; k < 4; k++) {
+      const h = speaking ? 4 + Math.abs(Math.sin(t * 12 + k * 1.7)) * 16 : 3;
+      b.rect(k * 5, 22 - h, 3, h).fill(SEK.green);
+    }
+    // artefactos del deepfake: la "máscara" se corre, desfase de color y bloques de compresión
+    const glitch = Math.random() < 0.07;
+    const off = glitch ? (Math.random() < 0.5 ? -8 : 8) : 0;
+    this.eyes.x = this.mouth.x = off * 0.5;
+    this.ghostR.alpha = glitch ? 0.5 : 0.12;
+    this.ghostC.alpha = glitch ? 0.5 : 0.12;
+    this.ghostR.x = glitch ? -10 : -3;
+    this.ghostC.x = glitch ? 10 : 3;
+    const bl = this.blocks.clear();
+    if (glitch) {
+      for (let k = 0; k < 6; k++) {
+        const bx = this.head.x + 90 + Math.floor(Math.random() * 12) * 8;
+        const byy = this.head.y + 20 + Math.floor(Math.random() * 16) * 8;
+        bl.rect(bx, byy, 16 + Math.random() * 24, 8 + Math.random() * 16).fill({ color: [0xe3ad86, 0xa9adb3, 0x7a2f2f, 0x34485e][k % 4], alpha: 0.85 });
+      }
+      bl.rect(0, 40 + Math.random() * 300, 880, 3 + Math.random() * 8).fill({ color: 0xff00ff, alpha: 0.25 });
+    }
+    this.net.alpha = 0.55 + Math.sin(t * 6) * 0.45;
   }
 
   /** Efecto de desconexión al descubrir el engaño. */
   async disconnect() {
     this.talking = false;
-    for (let k = 0; k < 12; k++) {
-      this.glitch.clear();
-      for (let n = 0; n < 6; n++) this.glitch.rect(210, 50 + Math.random() * 430, 860, 4 + Math.random() * 30).fill({ color: [0xff00ff, 0x00ffff, 0xffffff][n % 3], alpha: 0.6 });
+    for (let k = 0; k < 14; k++) {
+      const bl = this.blocks.clear();
+      for (let n = 0; n < 8; n++) bl.rect(0, Math.random() * 380, 880, 4 + Math.random() * 30).fill({ color: [0xff00ff, 0x00ffff, 0xffffff, 0x000000][n % 4], alpha: 0.6 });
+      this.head.x += (Math.random() - 0.5) * 30;
+      this.ghostR.alpha = this.ghostC.alpha = 0.7;
       await new Promise((r) => setTimeout(r, 70));
     }
-    this.face.clear().rect(210, 50, 860, 430).fill(0x050608);
-    this.glitch.clear();
+    this.head.visible = false;
+    this.blocks.clear().rect(0, 0, 880, 380).fill(0x050608);
+    this.video.addChild(ptxt(L('Carlos Méndez abandonó la llamada', 'Carlos Méndez left the call'), { size: 30, color: 0xa3a3a3, anchor: 0.5, x: 440, y: 190 }));
     this.net.text = L('● LLAMADA FINALIZADA', '● CALL ENDED');
     this.net.style.fill = C.red;
     this.update = () => {};

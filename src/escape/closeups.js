@@ -1,10 +1,11 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
 import { W, H, C, PIXEL } from '../theme.js';
 import { txt } from '../ui.js';
 import { tween } from '../tween.js';
 import { sfx } from '../sfx.js';
 import { ptxt, blocker } from './ui.js';
 import { L } from '../i18n.js';
+import { birthdayPhotoTex } from './portraits.js';
 
 const INK = 0x1b1e26;
 
@@ -107,15 +108,28 @@ export function calendar() {
 
 export function photo() {
   return (v) => {
-    v.addChild(new Graphics().rect(-260, -220, 520, 440).fill(0x3a2818).rect(-235, -195, 470, 330).fill(0x8fd0f7));
-    const g = new Graphics();
-    g.rect(-40, -60, 80, 90).fill(0xf1c27d).rect(-48, -80, 96, 30).fill(0x3b2417);
-    g.rect(-20, -30, 10, 10).fill(INK).rect(10, -30, 10, 10).fill(INK).rect(-15, 0, 30, 6).fill(0xd11f3a);
-    g.rect(-70, 30, 140, 105).fill(0x00b8d4);
-    g.rect(-110, 60, 90, 40).fill(0xff5cc8).rect(-110, 55, 90, 8).fill(0xffffff);
-    for (let k = 0; k < 3; k++) g.rect(-100 + k * 30, 30, 5, 25).fill(0xffe066);
-    v.addChild(g);
-    v.addChild(txt(L('"¡Mi cumple! 14/03"', '"My birthday! March 14"'), { font: PIXEL, size: 36, color: 0xffffff, anchor: 0.5, y: 172 }));
+    // polaroid levemente girada, con cinta adhesiva en las esquinas
+    const card = new Container();
+    card.rotation = -0.035;
+    card.addChild(new Graphics().rect(-262, -222, 532, 470).fill({ color: 0x000000, alpha: 0.35 }));
+    card.addChild(new Graphics().rect(-270, -230, 540, 468).fill(0xfbf8f1).stroke({ width: 2, color: 0xd9d2c3 }));
+    const pic = new Sprite(birthdayPhotoTex());
+    pic.scale.set(3);
+    pic.position.set(-240, -200);
+    card.addChild(pic);
+    card.addChild(new Graphics().rect(-240, -200, 480, 336).stroke({ width: 2, color: 0x2a2320, alpha: 0.4 }));
+    // letrero de la foto
+    card.addChild(txt(L('¡FELIZ CUMPLE, PEDRO!', 'HAPPY BIRTHDAY, PEDRO!'), { font: PIXEL, size: 30, color: 0xd6336c, anchor: 0.5, x: 0, y: -135 }));
+    // pie escrito a mano
+    card.addChild(txt(L('¡Mi cumple! 14/03', 'My birthday! March 14'), { font: PIXEL, size: 44, color: 0x2c3e8f, anchor: 0.5, x: 0, y: 176 }));
+    card.addChild(new Graphics().rect(-150, 200, 300, 2).fill({ color: 0x2c3e8f, alpha: 0.35 }));
+    for (const [x, y, r] of [[-250, -232, -0.5], [210, -232, 0.45]]) {
+      const tape = new Graphics().rect(-34, -12, 68, 24).fill({ color: 0xfff3b0, alpha: 0.75 });
+      tape.position.set(x + 20, y + 8);
+      tape.rotation = r;
+      card.addChild(tape);
+    }
+    v.addChild(card);
   };
 }
 
