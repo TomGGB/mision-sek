@@ -98,12 +98,13 @@ export class MenuList extends Container {
  * pages: string[]; choices?: string[] → onDone(índiceElegido | undefined)
  */
 // ─────────── Retratos de los personajes en los diálogos ───────────
+// También reconoce los nombres genéricos que se usan antes de conocer a cada personaje
 const PORTRAIT_IDS = [
-  [/^luis/i, 'luis'],
-  [/^marco/i, 'marco'],
-  [/^camila/i, 'camila'],
-  [/^joaqu/i, 'joaquin'],
-  [/^pablo/i, 'pablo'],
+  [/^(luis|guardia|guard)/i, 'luis'],
+  [/^(marco|técnico|technician)/i, 'marco'],
+  [/^(camila|compañera|coworker)/i, 'camila'],
+  [/^(joaqu|gerente|manager)/i, 'joaquin'],
+  [/^(pablo|especialista|it specialist)/i, 'pablo'],
   [/^(directora |director )?paz/i, 'paz'],
 ];
 const portraitCache = new Map();
