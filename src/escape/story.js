@@ -427,7 +427,5 @@ export const GLOSSARY = [
 export const CREDITS = [
   ['CREADO POR', 'Tomás González'],
   ['IDEA, GUION Y DISEÑO DEL JUEGO', 'Tomás González'],
-  ['CAMEO ESPECIAL', 'Pablo Videla · hacker ético'],
   ['UN PROYECTO PARA', 'SEK · Security Ecosystem Knowledge'],
-  ['TECNOLOGÍA', 'PixiJS v8 · pixel art, música y sonidos generados por código'],
 ];

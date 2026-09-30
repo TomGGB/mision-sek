@@ -237,7 +237,7 @@ export class TitleScene extends Container {
   }
 
   showCredits() {
-    this.openPanel('CRÉDITOS', 760, 580, (c, x, y, w) => {
+    this.openPanel('CRÉDITOS', 760, 440, (c, x, y, w) => {
       const lock = new Sprite(lockupTex(2));
       lock.position.set(x + w / 2 - lock.width / 2, y);
       c.addChild(lock);
