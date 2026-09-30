@@ -175,8 +175,12 @@ export class DialogBox extends Container {
   update(dt) {
     this.arrow.alpha = this.list ? 0 : 0.5 + Math.sin(performance.now() / 180) * 0.5;
     if (this.shown < this.full.length) {
+      const before = Math.floor(this.shown);
       this.shown = Math.min(this.full.length, this.shown + dt * 55);
-      this.text.text = this.full.slice(0, Math.floor(this.shown));
+      const now = Math.floor(this.shown);
+      this.text.text = this.full.slice(0, now);
+      // voz pixel: un "bip" cada 2 letras con el tono de cada personaje
+      if (Math.floor(now / 2) !== Math.floor(before / 2) && /\S/.test(this.full[now - 1] ?? '')) sfx.voice(this.speaker);
     }
   }
 }

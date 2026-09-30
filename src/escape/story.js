@@ -377,3 +377,57 @@ export const FLAVOR = {
   acPanel: 'Climatización de la sala: 22 °C. La disponibilidad también es seguridad (tríada CIA: Confidencialidad, Integridad y Disponibilidad).',
   wifiSign: 'Cartel: "Wi-Fi de invitados · red aislada de la corporativa". Nunca conectes equipos de la empresa a la red de invitados.',
 };
+
+// ─────────────── Misiones (estilo Zelda: se descubren al avanzar) ───────────────
+// Los títulos y descripciones no revelan la solución.
+export const QUESTS = {
+  visitor: { main: true, title: 'Un visitante insistente', desc: 'Alguien tiene mucha prisa por subir a la oficina.', done: (f) => f.intruder },
+  usb: { main: true, title: 'Algo brilla en la sala de espera', desc: 'Luis vio a alguien agacharse junto al sofá esta mañana.', done: (f) => f.usb },
+  origin: { main: true, title: 'El paciente cero', desc: 'Un ransomware despertó en la oficina. ¿Dónde empezó todo?', done: (f) => f.origin },
+  anzuelo: { main: true, title: 'Anatomía del anzuelo', desc: 'Para que no vuelva a pasar, hay que entender el engaño.', done: (f) => f.phishReport },
+  rastros: { main: true, title: 'Rastros en la red', desc: '¿Hasta dónde llegó la infección?', done: (f) => f.hosts },
+  llamada: { main: true, title: 'Una llamada urgente', desc: 'En Gerencia están a punto de tomar una decisión importante.', done: (f) => f.deepfake },
+  caja: { main: true, title: 'La caja de Joaquín', desc: 'Algunas llaves se guardan para emergencias.', done: (f) => f.hasEnvelope },
+  contagio: { main: true, title: 'Cortar el contagio', desc: 'Cada minuto, más equipos caen.', done: (f) => f.contain },
+  tiempo: { main: true, title: 'Volver atrás en el tiempo', desc: 'Los archivos de SEK necesitan regresar... sanos.', done: (f) => f.restored },
+  informe: { main: true, title: 'El informe final', desc: 'Alguien tiene que saber lo que pasó hoy.', done: (f) => f.recover },
+  vishing: { title: 'Un teléfono insistente', desc: 'El teléfono de recepción no deja de sonar.' },
+  shred: { title: 'Basura con secretos', desc: 'Lo que se bota también habla.' },
+  note: { title: 'Bajo el teclado', desc: 'Andrés dejó algo más que su escritorio vacío.' },
+  rogue: { title: 'Algo fuera de lugar', desc: 'Entre los racks hay algo que no encaja.' },
+  smish: { title: 'Un mensaje inesperado', desc: 'El celular de Joaquín no para de vibrar.' },
+};
+export const QUEST_ORDER = Object.keys(QUESTS);
+
+// ─────────────── Fichas de los objetos ───────────────
+export const ITEM_INFO = {
+  usb: ['USB sospechoso', 'Un pendrive rojo con la etiqueta "SUELDOS 2025". Demasiado tentador para ser casualidad.'],
+  phone: ['Teléfono de Pedro', 'Con la app SEK Authenticator. Pedro autorizó usarlo para investigar.'],
+  card: ['Tarjeta de TI', 'Abre la sala de servidores. Alguien la dejó sin vigilancia entre unas cajas.'],
+  envelope: ['Credencial de emergencia', 'Sobre sellado con la cuenta "break-glass" del servidor de respaldos.'],
+  paper: ['Papel con claves', 'Claves del Wi-Fi y de la VPN anotadas a mano. No debería existir.'],
+};
+
+// ─────────────── Portada: glosario y créditos ───────────────
+export const GLOSSARY = [
+  ['Phishing', 'Engaño por correo para robar datos o instalar malware.'],
+  ['Vishing', 'Phishing por teléfono: alguien se hace pasar por soporte o el banco.'],
+  ['Smishing', 'Phishing por SMS, normalmente con enlaces acortados.'],
+  ['Tailgating', 'Colarse detrás de alguien que tiene acceso a un lugar.'],
+  ['Baiting', 'Dejar un "cebo" (como un USB) para que la víctima lo conecte.'],
+  ['MFA', 'Autenticación de varios factores: contraseña + algo que tienes.'],
+  ['Ransomware', 'Malware que cifra archivos y exige un rescate.'],
+  ['Deepfake', 'Video o voz falsos generados con inteligencia artificial.'],
+  ['Hash', 'Huella digital de un archivo: si cambia un bit, cambia el hash.'],
+  ['SIEM', 'Sistema que reúne y correlaciona los eventos de seguridad.'],
+  ['SOC', 'Centro de operaciones que vigila y responde incidentes 24/7.'],
+  ['Hacker ético', 'Experto que ataca sistemas con permiso para encontrar fallas.'],
+];
+
+export const CREDITS = [
+  ['CREADO POR', 'Tomás González'],
+  ['IDEA, GUION Y DISEÑO DEL JUEGO', 'Tomás González'],
+  ['CAMEO ESPECIAL', 'Pablo Videla · hacker ético'],
+  ['UN PROYECTO PARA', 'SEK · Security Ecosystem Knowledge'],
+  ['TECNOLOGÍA', 'PixiJS v8 · pixel art, música y sonidos generados por código'],
+];

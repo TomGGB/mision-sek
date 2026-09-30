@@ -25,7 +25,11 @@ La estética sigue a [sek.io](https://sek.io): fondo casi negro `#0a0a0a`, tarje
 - La MAC de la laptop de Gerencia coincide con la del SIEM: en el switch, desconecta **solo** los 3 equipos infectados, cruzando las MAC porque el diagrama tiene una mancha de café.
 - **Verifica el hash** de los respaldos antes de restaurar (el de las 08:00 fue alterado) y envía un **informe al SOC** con 5 campos.
 
-Cada error resta tiempo. Al final recibes un rango de S a C y un resumen de 10 lecciones.
+Cada error resta tiempo. Al final recibes un rango de S a C, un resumen de 10 lecciones y tu partida queda en los récords.
+
+**Estilo Zelda:** las misiones (principales y secundarias) se descubren al explorar y hablar; sus títulos no revelan la solución. Con **Tab / I** se abre la mochila y el diario de misiones; con **H**, una pista. Al conseguir un objeto, el agente lo levanta con fanfarria. En la sala de servidores, la consola del SIEM te lleva a **"La red por dentro"**, un minijuego de acción con corazones donde eliminas malware con tu antivirus y escaneas los nodos infectados.
+
+**Música dinámica:** el secuenciador de `src/music.js` agrega o quita capas (pad, bajo, arpegio, percusión, sirena, tensión) según el acto, la alarma, el minijuego y el tiempo restante; se atenúa en los diálogos. Cada personaje tiene su propia "voz" pixel.
 
 **Personajes:** la agente (tú), Luis (guardia), Marco (falso técnico), Camila (compañera), Joaquín (gerente), el deepfake de Carlos Méndez y la Directora Paz (epílogo).
 

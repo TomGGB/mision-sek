@@ -12,6 +12,10 @@ import { Closeup, paper, whiteboard, calendar, photo, ransomScreen, terminal, fa
 import { Keypad, EmailClient, Checklist, PatchPanel, BackupTerminal, CipherBoard, VideoCall, ReportForm, totp } from './widgets.js';
 import * as S from './story.js';
 import { EscapeResult } from './EscapeResult.js';
+import { InventoryMenu } from './menu.js';
+import { NetDungeon } from './dungeon.js';
+import { itemIcon } from './icons.js';
+import { music } from '../music.js';
 
 const OX = (W - RW * T) / 2; // centra la sala en pantalla
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -50,6 +54,9 @@ export class EscapeScene extends Container {
     this.errors = 0;
     this.f = {}; // banderas de progreso
     this.items = [];
+    this.quests = new Map(); // id → active | done | failed (se descubren al avanzar)
+    this.questQueue = [];
+    this.hintTimer = 0;
     this.actNum = 1;
     this.mode = 'intro';
     this.held = [];
@@ -76,6 +83,8 @@ export class EscapeScene extends Container {
     if (import.meta.env.DEV) window.__escape = this;
 
     this.loadMap('lobby', { x: 11, y: 12, dir: 'up' });
+    music.start();
+    music.mood('act1');
     this.intro();
   }
 
@@ -443,23 +452,32 @@ export class EscapeScene extends Container {
 
   refreshHud() {
     const f = this.f;
-    const act = S.ACTS[this.currentAct() - 1];
+    this.syncQuests();
     for (const c of this.objBox.removeChildren()) c.destroy();
-    const lines = [[act.title, SEK.green], ...act.objectives.map((o) => [`${f[o.id] ? '[✓]' : '[ ]'} ${o.label}`, f[o.id] ? SEK.lime : SEK.text])];
+    const active = S.QUEST_ORDER.filter((id) => this.quests.get(id) === 'active')
+      .sort((a, b) => (S.QUESTS[b].main ? 1 : 0) - (S.QUESTS[a].main ? 1 : 0))
+      .slice(0, 4);
+    const lines = [['MISIONES', SEK.green], ...active.map((id) => [`${S.QUESTS[id].main ? '◆' : '◇'} ${S.QUESTS[id].title}`, SEK.text])];
+    if (!active.length) lines.push(['— explora y habla con la gente —', SEK.dim]);
     lines.forEach(([l, color], i) => {
-      const t = ptxt(l, { size: 24, color, x: 16, y: 8 + i * 26 });
+      const t = ptxt(l, { size: 24, color, x: 16, y: 8 + i * 26, spacing: i ? 0 : 3 });
       this.objBox.addChild(new Graphics().rect(10, 8 + i * 26, t.width + 12, 26).fill({ color: SEK.bg, alpha: 0.82 }).rect(10, 8 + i * 26, 3, 26).fill(SEK.green), t);
     });
 
     for (const c of this.hintBox.removeChildren()) c.destroy();
-    const t1 = ptxt('> PISTA', { size: 24, color: SEK.green, x: 500, y: 8, spacing: 2 });
-    const t2 = ptxt(S.hint(f).toUpperCase(), { size: 24, color: SEK.text, x: 500, y: 34, wrap: 540 });
-    this.hintBox.addChild(
-      new Graphics().rect(494, 8, t1.width + 12, 26).fill({ color: SEK.bg, alpha: 0.82 }),
-      new Graphics().rect(494, 34, t2.width + 12, t2.height + 2).fill({ color: SEK.bg, alpha: 0.82 }).rect(494, 34, 3, t2.height + 2).fill(SEK.green),
-      t1,
-      t2
-    );
+    if (this.hintTimer > 0) {
+      const t1 = ptxt('> PISTA', { size: 24, color: SEK.green, x: 500, y: 8, spacing: 2 });
+      const t2 = ptxt(S.hint(f).toUpperCase(), { size: 24, color: SEK.text, x: 500, y: 34, wrap: 540 });
+      this.hintBox.addChild(
+        new Graphics().rect(494, 8, t1.width + 12, 26).fill({ color: SEK.bg, alpha: 0.82 }),
+        new Graphics().rect(494, 34, t2.width + 12, t2.height + 2).fill({ color: SEK.bg, alpha: 0.82 }).rect(494, 34, 3, t2.height + 2).fill(SEK.green),
+        t1,
+        t2
+      );
+    } else {
+      const k = ptxt('H · PISTA     TAB · MENÚ', { size: 22, color: SEK.dim, x: 500, y: 10, spacing: 1 });
+      this.hintBox.addChild(new Graphics().rect(494, 8, k.width + 12, 26).fill({ color: SEK.bg, alpha: 0.7 }), k);
+    }
 
     const nb = Object.keys(f.bonus ?? {}).length;
     this.bonusTxt.text = `★ BUENAS PRÁCTICAS ${nb}/${S.BONUSES.length}`;
@@ -468,12 +486,12 @@ export class EscapeScene extends Container {
     for (const c of this.invBox.removeChildren()) c.destroy({ children: true });
     if (this.items.length) {
       const bg = new Graphics().roundRect(10, H - 62, 16 + this.items.length * 56, 52, 8).fill({ color: 0x000000, alpha: 0.72 });
-      this.invBox.addChild(bg, ptxt('OBJETOS', { size: 20, color: SEK.green, x: 18, y: H - 84, spacing: 2 }));
+      this.invBox.addChild(bg, ptxt('OBJETOS · TAB', { size: 20, color: SEK.green, x: 18, y: H - 84, spacing: 2 }));
       this.items.forEach((id, i) => {
         const x = 18 + i * 56;
         const slot = new Container();
         slot.addChild(new Graphics().roundRect(x, H - 56, 48, 40, 6).fill(WIN_BG).stroke({ width: 2, color: 0xffffff }));
-        slot.addChild(this.itemIcon(id, x + 24, H - 36));
+        slot.addChild(itemIcon(id, x + 24, H - 36));
         slot.eventMode = 'static';
         const tip = ptxt(ITEMS[id].name, { size: 22, color: 0xffffff, x, y: H - 106 });
         tip.visible = false;
@@ -489,22 +507,33 @@ export class EscapeScene extends Container {
     }
   }
 
-  itemIcon(id, cx, cy) {
-    const g = new Graphics();
-    const c = ITEMS[id].color;
-    if (id === 'usb') g.roundRect(cx - 14, cy - 6, 22, 12, 2).fill(c).rect(cx + 8, cy - 4, 7, 8).fill(0xc9ced6);
-    if (id === 'phone') g.roundRect(cx - 9, cy - 15, 18, 30, 3).fill(0x111318).rect(cx - 6, cy - 11, 12, 20).fill(c);
-    if (id === 'card') g.roundRect(cx - 15, cy - 10, 30, 20, 3).fill(0xffffff).rect(cx - 15, cy - 10, 30, 6).fill(c);
-    if (id === 'paper') g.rect(cx - 11, cy - 13, 22, 26).fill(c).rect(cx - 7, cy - 7, 14, 2).fill(0x9aa0ab).rect(cx - 7, cy - 2, 10, 2).fill(0x9aa0ab);
-    if (id === 'envelope') g.rect(cx - 16, cy - 10, 32, 20).fill(c).poly([cx - 16, cy - 10, cx, cy + 2, cx + 16, cy - 10]).fill(0xd9caa6).circle(cx, cy + 2, 4).fill(0xb3182f);
-    return g;
-  }
-
-  addItem(id) {
+  /** Obtener un objeto: el agente lo levanta sobre su cabeza con fanfarria (estilo Zelda). */
+  async addItem(id) {
     if (!this.items.includes(id)) this.items.push(id);
-    sfx.good();
-    this.toast(`+ ${ITEMS[id].name}`, ITEMS[id].color);
     this.refreshHud();
+    this.face('down', 1);
+    const show = new Container();
+    const rays = new Graphics();
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      rays.poly([0, 0, Math.cos(a - 0.12) * 70, Math.sin(a - 0.12) * 70, Math.cos(a + 0.12) * 70, Math.sin(a + 0.12) * 70]).fill({ color: SEK.lime, alpha: 0.35 });
+    }
+    rays.blendMode = 'add';
+    show.addChild(rays, itemIcon(id, 0, 0, 2));
+    show.position.set(W / 2, 330);
+    show.scale.set(0.3);
+    this.hudFx.addChild(show);
+    tween(show.scale, { x: 2, y: 2 }, { dur: 400, fn: ease.outBack, owner: show });
+    // además, el agente lo levanta sobre su cabeza
+    const mini = itemIcon(id, this.p.sprite.x, this.p.sprite.y - 60, 1);
+    mini.zIndex = 99999;
+    this.ents.addChild(mini);
+    show.onRender = () => (rays.rotation += 0.02);
+    sfx.itemGet();
+    const [name, desc] = S.ITEM_INFO[id];
+    await this.say([`¡Obtuviste: ${name}!`, desc]);
+    show.destroy({ children: true });
+    mini.destroy();
   }
 
   removeItem(id) {
@@ -540,10 +569,99 @@ export class EscapeScene extends Container {
   complete(id) {
     if (this.f[id]) return;
     this.f[id] = true;
-    sfx.win();
-    const o = S.ACTS.flatMap((a) => a.objectives).find((x) => x.id === id);
-    if (o) this.toast(`✓ OBJETIVO: ${o.label}`);
     this.refreshHud();
+  }
+
+  /** Descubre una misión nueva (aparece en el HUD y en el diario). */
+  discover(id) {
+    if (this.quests.has(id)) return;
+    this.quests.set(id, 'active');
+    this.questPopup('NUEVA MISIÓN', S.QUESTS[id], false);
+    this.refreshHud();
+  }
+
+  /** Resuelve una misión secundaria (bien o con errores). */
+  resolveSide(id, good) {
+    this.discover(id);
+    if (this.quests.get(id) !== 'active') return;
+    this.quests.set(id, good ? 'done' : 'failed');
+    if (good) this.questPopup('MISIÓN COMPLETADA', S.QUESTS[id], true);
+    this.refreshHud();
+  }
+
+  /** Revisa qué misiones se completaron y cuáles se desbloquean (cadena de la historia). */
+  syncQuests() {
+    const f = this.f;
+    for (const [id, st] of this.quests) {
+      const q = S.QUESTS[id];
+      if (st === 'active' && q.main && q.done(f)) {
+        this.quests.set(id, 'done');
+        this.questPopup('MISIÓN COMPLETADA', q, true);
+      }
+    }
+    const chain = [
+      ['visitor', f.metLuis || f.askedMarco],
+      ['usb', f.intruder || f.cctvSeen || f.usbTaken],
+      ['origin', f.act2],
+      ['anzuelo', f.origin],
+      ['rastros', f.phishReport || f.siemSeen],
+      ['llamada', f.hosts],
+      ['contagio', f.hosts],
+      ['caja', f.deepfake],
+      ['tiempo', f.contain],
+      ['informe', f.restored],
+    ];
+    for (const [id, cond] of chain) if (cond && !this.quests.has(id)) this.discover(id);
+  }
+
+  questPopup(kind, q, done) {
+    this.questQueue.push({ kind, q, done });
+    if (this.questQueue.length === 1) this.nextPopup();
+  }
+
+  nextPopup() {
+    const item = this.questQueue[0];
+    if (!item || this.destroyed) return;
+    const { kind, q, done } = item;
+    done ? sfx.questDone() : sfx.questNew();
+    const c = new Container();
+    const t1 = ptxt(`${q.main ? '◆' : '◇'} ${kind}`, { size: 26, color: done ? SEK.lime : SEK.green, anchor: [0.5, 0], x: W / 2, y: 166, spacing: 4 });
+    const t2 = txt(q.title, { font: PIXEL, size: 48, color: SEK.text, anchor: [0.5, 0], x: W / 2, y: 196 });
+    const w = Math.max(t1.width, t2.width) + 80;
+    const bg = rpgWindow(w, 104);
+    bg.position.set(W / 2 - w / 2, 156);
+    c.addChild(bg, t1, t2);
+    c.alpha = 0;
+    c.y = -20;
+    this.hudFx.addChild(c);
+    tween(c, { alpha: 1, y: 0 }, { dur: 300, fn: ease.outBack })
+      .then(() => tween(c, { alpha: 0 }, { dur: 400, delay: 1900 }))
+      .then(() => {
+        if (!c.destroyed) c.destroy({ children: true });
+        this.questQueue.shift();
+        this.nextPopup();
+      });
+  }
+
+  showHint() {
+    this.hintTimer = 8;
+    sfx.menu();
+    this.refreshHud();
+  }
+
+  openMenu() {
+    if (this.mode !== 'explore') return;
+    sfx.menu();
+    const quests = S.QUEST_ORDER.filter((id) => this.quests.has(id)).map((id) => ({ id, ...S.QUESTS[id], status: this.quests.get(id) }));
+    this.open(
+      (done) =>
+        new InventoryMenu({
+          items: this.items,
+          quests,
+          stats: { time: fmt(this.timeLeft), errors: this.errors, bonus: Object.keys(this.f.bonus ?? {}).length, bonusMax: S.BONUSES.length },
+          onClose: done,
+        })
+    );
   }
 
   toast(msg, color = C.green) {
@@ -636,7 +754,7 @@ export class EscapeScene extends Container {
   async intro() {
     await this.blackText(S.INTRO);
     this.banner(S.ACTS[0].title);
-    await this.say(['(Primer día en SEK... y el SOC ya reporta actividad extraña. Mejor hablo con el guardia.)', 'Muévete con WASD o las flechas. Interactúa con E, Espacio o Enter. Esc para pausar.']);
+    await this.say(['(Primer día en SEK... y el SOC ya reporta actividad extraña. Mejor hablo con el guardia.)', 'Muévete con WASD o las flechas. Interactúa con E o Espacio. Tab abre tus objetos y misiones; H muestra una pista.']);
     this.mode = 'explore';
   }
 
@@ -679,6 +797,8 @@ export class EscapeScene extends Container {
 
   async act_luis() {
     const f = this.f;
+    f.metLuis = true;
+    this.refreshHud();
     if (this.items.includes('usb')) {
       this.removeItem('usb');
       await this.say(['Me entregas el USB sin conectarlo.', '"Buena decisión. Un USB tirado con una etiqueta tentadora es un truco clásico: se llama baiting. TI lo analizará en un equipo aislado."'], { speaker: 'Luis' });
@@ -690,6 +810,8 @@ export class EscapeScene extends Container {
 
   async act_marco() {
     const f = this.f;
+    f.askedMarco = true;
+    this.refreshHud();
     if (!f.askedId) {
       await this.say(S.MARCO_ASK, { speaker: 'Marco' });
       const i = await this.ask('¿Qué haces?', S.MARCO_CHOICES);
@@ -745,6 +867,7 @@ export class EscapeScene extends Container {
   }
 
   async act_cctv() {
+    this.f.cctvSeen = true;
     await this.show(terminal('CÁMARAS · PISO 1', ['CAM-1 Entrada ......... normal', 'CAM-2 Sala de espera .. persona agachada junto al sofá 08:29', 'CAM-3 Mesón ........... normal', 'CAM-4 Pasillo oficina . intento de apertura 08:36  CRÍTICO']));
     return this.say('Alguien se agachó junto al sofá antes de las 08:30... y el visitante intentó abrir la puerta de la oficina.');
   }
@@ -765,13 +888,14 @@ export class EscapeScene extends Container {
     }
     this.f.usbTaken = true;
     this.hideProp('usb');
-    this.addItem('usb');
+    await this.addItem('usb');
     return this.say('Lo guardas sin conectarlo. Se lo entregaré a Luis para que TI lo analice.');
   }
 
   async act_receptionPhone() {
     const f = this.f;
     if (f.vishingDone) return this.say('El teléfono de recepción está en silencio.');
+    this.discover('vishing');
     f.vishingDone = true;
     if (this.ringer) {
       this.ringer.note.destroy();
@@ -782,23 +906,27 @@ export class EscapeScene extends Container {
     const i = await this.ask('¿Qué haces?', S.VISHING.choices);
     if (i === 0) {
       this.penalty(30);
+      this.resolveSide('vishing', false);
       return this.say(S.VISHING.wrong);
     }
     if (i === 1) {
       this.penalty(15);
+      this.resolveSide('vishing', false);
       return this.say(S.VISHING.half);
     }
     await this.say(S.VISHING.good);
     this.bonus('vishing');
+    this.resolveSide('vishing', true);
   }
 
   async act_trash() {
     const f = this.f;
     if (f.papersTaken) return this.say('Solo quedan envoltorios de galletas.');
+    this.discover('shred');
     const i = await this.ask(S.TRASH_NOTE + ' ¿Qué haces?', ['Dejarlo en la basura', 'Llevarlo a la trituradora']);
     if (i === 0) return this.say('Cualquiera podría sacarlo de la basura y usarlo: se llama "dumpster diving". Los documentos sensibles se trituran.');
     f.papersTaken = true;
-    this.addItem('paper');
+    await this.addItem('paper');
     return this.say('Lo guardas para destruirlo en la trituradora.');
   }
 
@@ -808,11 +936,13 @@ export class EscapeScene extends Container {
     sfx.block();
     await this.say('Trrrrr... El papel con las claves queda hecho tiras. Nadie podrá recuperarlo de la basura.');
     this.bonus('shred');
+    this.resolveSide('shred', true);
   }
 
   async act_stickyNote() {
     const f = this.f;
     if (f.noteDone) return this.say(S.FLAVOR.deskAndres);
+    this.discover('note');
     const i = await this.ask(S.STICKY.text, S.STICKY.choices);
     if (i === 0) {
       this.penalty(30);
@@ -822,11 +952,13 @@ export class EscapeScene extends Container {
     this.hideProp('stickyNote');
     await this.say(S.STICKY.good);
     this.bonus('note');
+    this.resolveSide('note', true);
   }
 
   async act_rogue() {
     const f = this.f;
     if (f.rogueDone) return;
+    this.discover('rogue');
     const i = await this.ask(S.ROGUE.text, S.ROGUE.choices);
     if (i === 0) {
       this.penalty(15);
@@ -840,12 +972,14 @@ export class EscapeScene extends Container {
     this.hideProp('rogue');
     await this.say(S.ROGUE.good);
     this.bonus('rogue');
+    this.resolveSide('rogue', true);
   }
 
   async act_joaquinPhone() {
     const f = this.f;
     if (!f.deepfake) return this.say(S.SMISH.wait);
     if (f.smishDone) return this.say('El celular de Joaquín ya no tiene mensajes sospechosos.');
+    this.discover('smish');
     const i = await this.ask(S.SMISH.text, S.SMISH.choices);
     if (i === 0) {
       this.penalty(20);
@@ -854,6 +988,7 @@ export class EscapeScene extends Container {
     f.smishDone = true;
     await this.say(S.SMISH.good);
     this.bonus('smish');
+    this.resolveSide('smish', true);
   }
 
   hideProp(act) {
@@ -913,14 +1048,14 @@ export class EscapeScene extends Container {
   async act_coat() {
     if (this.f.hasPhone) return this.say('La chaqueta verde de Pedro.');
     this.f.hasPhone = true;
-    this.addItem('phone');
+    await this.addItem('phone');
     return this.say(['En el bolsillo de la chaqueta de Pedro está su teléfono.', 'Pedro autorizó por mensaje usarlo para investigar. (Un teléfono sin bloqueo en una chaqueta... otro riesgo físico.)']);
   }
 
   async act_boxes() {
     if (this.f.hasCard) return this.say('Solo quedan cajas vacías.');
     this.f.hasCard = true;
-    this.addItem('card');
+    await this.addItem('card');
     return this.say(['Entre las cajas encuentras... ¡una TARJETA DE ACCESO de TI!', 'Alguien la dejó aquí sin vigilancia. Las credenciales físicas deben protegerse tanto como las contraseñas.']);
   }
 
@@ -1037,11 +1172,20 @@ export class EscapeScene extends Container {
   }
 
   async act_siem() {
-    await this.show(terminal('SIEM SEK · Alertas correlacionadas', S.SIEM.slice(2)));
-    if (!this.f.hosts) {
-      await this.say(['Tres equipos con comportamiento de ransomware: PC-PEDRO, PC-CAMILA... y un host DESCONOCIDO en el ala de Gerencia.', 'Anoto su MAC: 3C:52:82:1F:9A:3F. Tengo que averiguar qué equipo es.']);
-      this.complete('hosts');
+    const f = this.f;
+    f.siemSeen = true;
+    this.refreshHud();
+    if (f.hosts) return this.show(terminal('SIEM SEK · Alertas correlacionadas', S.SIEM.slice(2)));
+    await this.say(['La consola del SIEM muestra el tráfico de la red en tiempo real... está lleno de malware.', 'Puedo entrar a la red con la herramienta de rastreo para encontrar los equipos infectados. ¡Allá voy!']);
+    this.held = [];
+    const won = await this.open((done) => new NetDungeon({ onWin: () => done(true), onLose: () => done(false) }));
+    if (!won) {
+      this.penalty(30);
+      return this.say('El malware te expulsó de la red. Vuelve a intentarlo desde la consola del SIEM.');
     }
+    await this.show(terminal('SIEM SEK · Resultado del rastreo', S.SIEM.slice(2)));
+    await this.say(['Tres equipos infectados: PC-PEDRO, PC-CAMILA... y un host DESCONOCIDO en el ala de Gerencia.', 'Anoto su MAC: 3C:52:82:1F:9A:3F. Tengo que averiguar qué equipo es.']);
+    this.complete('hosts');
   }
 
   async act_switch() {
@@ -1155,6 +1299,8 @@ export class EscapeScene extends Container {
     await this.say(S.DEEPFAKE_WIN.slice(1));
     this.closeOverlay(video);
     this.complete('deepfake');
+    sfx.ring();
+    setTimeout(() => !this.destroyed && this.discover('smish'), 2600);
     const j = this.npc('joaquin');
     if (j) j.sprite.texture = j.frames.down[1];
     await this.say(S.joaquinLine(f), { speaker: 'Joaquín' });
@@ -1192,7 +1338,7 @@ export class EscapeScene extends Container {
     f.hasEnvelope = true;
     sfx.door();
     await this.show(envelope());
-    this.addItem('envelope');
+    await this.addItem('envelope');
     return this.say('Un sobre sellado con la cuenta de emergencia del servidor de respaldos. Solo se usa en crisis como esta.');
   }
 
@@ -1238,6 +1384,11 @@ export class EscapeScene extends Container {
       this.interact();
     }
     if (e.key === 'Escape') this.openPause();
+    if (e.key === 'Tab' || e.key === 'i' || e.key === 'I') {
+      e.preventDefault();
+      this.openMenu();
+    }
+    if (e.key === 'h' || e.key === 'H') this.showHint();
   }
 
   openPause() {
@@ -1292,6 +1443,8 @@ export class EscapeScene extends Container {
     mk('►', 180, 540, hold('right'), rel('right'));
     mk('E', 1190, 620, () => this.mode === 'explore' && !this.stack.length && this.interact());
     mk('II', 1190, 520, () => this.mode === 'explore' && this.openPause());
+    mk('I', 1190, 420, () => this.openMenu());
+    mk('?', 1190, 320, () => this.mode === 'explore' && this.showHint());
     this.hud.addChild(pad);
   }
 
@@ -1320,6 +1473,17 @@ export class EscapeScene extends Container {
 
   animate(dt) {
     const t = this.time;
+    this.updateAudio();
+    if (this.hintTimer > 0) {
+      this.hintTimer -= dt;
+      if (this.hintTimer <= 0) this.refreshHud();
+    }
+    // misiones secundarias que se descubren al acercarse
+    if (this.mode === 'explore') {
+      const near = (x, y, r) => Math.abs(this.p.x - x) + Math.abs(this.p.y - y) <= r;
+      if (this.mapId === 'lobby' && !this.f.vishingDone && this.f.metLuis && near(14, 5, 5)) this.discover('vishing');
+      if (this.mapId === 'office' && !this.f.rogueDone && this.p.x >= 17) this.discover('rogue');
+    }
     for (const c of this.clouds) {
       c.x += c.speed * dt;
       if (c.x > RW * T + 10) c.x = -110;
@@ -1389,6 +1553,19 @@ export class EscapeScene extends Container {
     }
   }
 
+  /** Música dinámica: capas según acto, alarma, minijuego, diálogos y tiempo restante. */
+  updateAudio() {
+    const f = this.f;
+    const top = this.stack.map((o) => o.constructor.name);
+    let mood = 'act1';
+    if (top.includes('NetDungeon')) mood = 'dungeon';
+    else if (this.mode === 'end' && f.recover) mood = 'victory';
+    else if (f.act2) mood = f.contain ? 'calm' : this.currentAct() === 3 ? 'act3' : 'act2';
+    music.mood(mood);
+    music.lowTime(this.timeLeft < 120);
+    music.duck(top.some((n) => n === 'DialogBox' || n === 'Closeup' || n === 'InventoryMenu') || this.mode === 'pause');
+  }
+
   move(dt) {
     const p = this.p;
     if (p.moving) {
@@ -1398,6 +1575,7 @@ export class EscapeScene extends Container {
       if (p.t < 1) return;
       p.moving = false;
       p.steps++;
+      sfx.step();
       if (this.grid[p.y][p.x] === 'X') {
         const exit = this.map.exits.find((e) => e.x === p.x && e.y === p.y);
         if (exit) return this.travel(exit);

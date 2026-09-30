@@ -6,6 +6,8 @@ import { tween, ease } from '../tween.js';
 import { sfx } from '../sfx.js';
 import { rpgWindow, ptxt, MenuList } from './ui.js';
 import { LESSONS, TIME_LIMIT, BONUSES } from './story.js';
+import { saveRecord } from './records.js';
+import { music } from '../music.js';
 
 const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
@@ -47,8 +49,12 @@ export class EscapeResult extends Container {
       const nb = Object.keys(flags.bonus ?? {}).length;
       this.addChild(ptxt(`Errores (penalizaciones): ${errors}   ·   ★ Buenas prácticas: ${nb}/${BONUSES.length}`, { size: 32, x: 320, y: 196 }));
       this.addChild(ptxt('Detuviste un intruso, un deepfake y un ransomware. ¡SEK está a salvo!', { size: 28, color: 0xa3a3a3, x: 320, y: 242 }));
+      const pos = saveRecord({ rank: r, timeLeft: Math.floor(timeLeft), errors, bonus: nb, date: new Date().toLocaleDateString('es-CL') });
+      if (pos === 0) this.addChild(ptxt('★ ¡NUEVO RÉCORD!', { size: 30, color: SEK.lime, anchor: [1, 0], x: 1200, y: 108, spacing: 2 }));
+      music.mood('victory');
       setTimeout(() => sfx.win(), 300);
     } else {
+      music.mood('silent');
       this.addChild(ptxt('El ransomware se propagó a toda la red de la empresa.', { size: 34, color: 0xffd6dc, x: 90, y: 104 }));
       STEPS.forEach(([id, label], i) => {
         const ok = flags[id];
